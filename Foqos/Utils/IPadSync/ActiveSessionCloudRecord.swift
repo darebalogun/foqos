@@ -22,7 +22,8 @@ struct ActiveSessionCloudRecord: Equatable {
 
   static let recordType = "ActiveSession"
   static let zoneID = CKRecordZone.ID(zoneName: "FoqosSync", ownerName: CKCurrentUserDefaultName)
-  static let recordID = CKRecord.ID(recordName: "active-session", zoneID: zoneID)
+  static let recordID = CKRecord.ID(recordName: "active", zoneID: zoneID)
+  static let subscriptionID = "foqos-active-session"
   static let currentSchemaVersion = 1
 
   let profileId: UUID?

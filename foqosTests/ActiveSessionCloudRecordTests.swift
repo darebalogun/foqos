@@ -10,8 +10,9 @@ final class ActiveSessionCloudRecordTests: XCTestCase {
   func testGivenSchemaConstants_ThenMatchTheCloudKitSpikeLayout() {
     XCTAssertEqual(ActiveSessionCloudRecord.recordType, "ActiveSession")
     XCTAssertEqual(ActiveSessionCloudRecord.zoneID.zoneName, "FoqosSync")
-    XCTAssertEqual(ActiveSessionCloudRecord.recordID.recordName, "active-session")
+    XCTAssertEqual(ActiveSessionCloudRecord.recordID.recordName, "active")
     XCTAssertEqual(ActiveSessionCloudRecord.recordID.zoneID, ActiveSessionCloudRecord.zoneID)
+    XCTAssertEqual(ActiveSessionCloudRecord.subscriptionID, "foqos-active-session")
     XCTAssertEqual(ActiveSessionCloudRecord.currentSchemaVersion, 1)
   }
 
