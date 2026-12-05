@@ -79,7 +79,10 @@ enum ActiveSessionCloudPublisher {
         state: ActiveProfileSyncStore.state(for: session, profile: profile),
         sessionId: session.id,
         updatedAt: now,
-        sequence: sequence
+        sequence: sequence,
+        web: IPadWebRules(
+          domains: FilterRules.normalize(profile.domains ?? []),
+          mode: profile.enableAllowModeDomains ? .allowOnly : .block)
       )
     }
     return ActiveSessionCloudRecord(

@@ -132,7 +132,7 @@ private struct Reader: ActiveSessionCloudReading {
 
 private final class ToggleApplier: IPadShieldApplying {
   var hasPicks = false
-  func shield(profileId: UUID) -> Bool { hasPicks }
+  func shield(profileId: UUID, web: IPadWebRules) -> Bool { hasPicks }
   func lift() {}
 }
 

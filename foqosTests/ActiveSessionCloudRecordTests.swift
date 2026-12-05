@@ -46,6 +46,51 @@ final class ActiveSessionCloudRecordTests: XCTestCase {
       ["profileId", "state", "sessionId", "updatedAt", "schemaVersion", "sequence"])
   }
 
+  func testGivenWebRules_WhenEncoded_ThenPlainDomainsAndModeAreWritten() throws {
+    let web = IPadWebRules(domains: ["example.com", "news.site"], mode: .allowOnly)
+    let record = ActiveSessionCloudRecord(
+      profileId: profileId, state: .active, sessionId: "s", updatedAt: updatedAt, web: web
+    ).makeRecord()
+
+    XCTAssertEqual(record["domains"] as? [String], ["example.com", "news.site"])
+    XCTAssertEqual(record["domainMode"] as? String, "allowOnly")
+    XCTAssertEqual(try ActiveSessionCloudRecord(record: record).web, web)
+  }
+
+  func testGivenRecordWithoutWebFields_WhenDecoded_ThenNoWebRules() throws {
+    let record = ActiveSessionCloudRecord(
+      profileId: profileId, state: .active, sessionId: "s", updatedAt: updatedAt
+    ).makeRecord()
+
+    XCTAssertEqual(try ActiveSessionCloudRecord(record: record).web, .none)
+  }
+
+  func testGivenUnknownDomainMode_WhenDecoded_ThenDomainsAreStillBlocked() throws {
+    let record = ActiveSessionCloudRecord(
+      profileId: profileId, state: .active, sessionId: "s", updatedAt: updatedAt
+    ).makeRecord()
+    record["domains"] = ["example.com"]
+    record["domainMode"] = "somethingNew"
+
+    XCTAssertEqual(
+      try ActiveSessionCloudRecord(record: record).web,
+      IPadWebRules(domains: ["example.com"], mode: .block))
+  }
+
+  func testGivenServerRecordWithDomains_WhenApplyingInactive_ThenWebFieldsAreCleared() {
+    let server = ActiveSessionCloudRecord(
+      profileId: profileId, state: .active, sessionId: "s", updatedAt: updatedAt,
+      web: IPadWebRules(domains: ["example.com"], mode: .block)
+    ).makeRecord()
+
+    ActiveSessionCloudRecord(
+      profileId: nil, state: .inactive, sessionId: nil, updatedAt: updatedAt
+    ).apply(to: server)
+
+    XCTAssertNil(server["domains"])
+    XCTAssertNil(server["domainMode"])
+  }
+
   func testGivenEveryState_WhenRoundTripped_ThenValueIsUnchanged() throws {
     let states: [ActiveProfileSyncRecord.State] = [.active, .breakActive, .inactive, .paused]
     for state in states {

@@ -139,7 +139,7 @@ private struct NotificationFakeReader: ActiveSessionCloudReading {
 private final class CountingApplier: IPadShieldApplying {
   var shielded: [UUID] = []
   var calls = 0
-  func shield(profileId: UUID) -> Bool {
+  func shield(profileId: UUID, web: IPadWebRules) -> Bool {
     calls += 1
     shielded.append(profileId)
     return true

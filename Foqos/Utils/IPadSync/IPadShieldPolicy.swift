@@ -6,6 +6,20 @@ struct IPadSyncMarker: Codable, Equatable {
   let updatedAt: Date
 }
 
+/// A profile's website rules, synced from the iPhone as plain domain strings (Dare's deliberate
+/// exception to identity-and-state only; app tokens are still never synced). `allowOnly` blocks
+/// every site except `domains`; `block` blocks just `domains`.
+struct IPadWebRules: Codable, Equatable {
+  typealias Mode = ActiveProfileSyncRecord.DomainMode
+
+  let domains: [String]
+  let mode: Mode
+
+  static let none = IPadWebRules(domains: [], mode: .block)
+
+  var blocksAnything: Bool { mode == .allowOnly || !domains.isEmpty }
+}
+
 enum IPadShieldAction: Equatable {
   case shield(profileId: UUID)
   case lift

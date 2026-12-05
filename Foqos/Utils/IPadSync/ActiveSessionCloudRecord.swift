@@ -2,8 +2,9 @@ import CloudKit
 import Foundation
 
 /// The CloudKit private-database record the iPhone writes so a suspended iPad can be woken by a
-/// `CKDatabaseSubscription` push. It carries identity and state only: no profile names, domains or
-/// app tokens ever leave the iPhone through this record.
+/// `CKDatabaseSubscription` push. It carries identity, state and the profile's website rules as
+/// plain domain strings. Profile names and app tokens never leave the iPhone through this record.
+/// The web fields are optional, so records without them still decode (as no website rules).
 struct ActiveSessionCloudRecord: Equatable {
   enum DecodingError: Error, Equatable {
     case wrongRecordType(String)
@@ -19,6 +20,8 @@ struct ActiveSessionCloudRecord: Equatable {
     static let updatedAt = "updatedAt"
     static let schemaVersion = "schemaVersion"
     static let sequence = "sequence"
+    static let domains = "domains"
+    static let domainMode = "domainMode"
   }
 
   static let recordType = "ActiveSession"
@@ -34,6 +37,7 @@ struct ActiveSessionCloudRecord: Equatable {
   let schemaVersion: Int
   /// Nil on records written before the counter existed (spike builds).
   let sequence: Int64?
+  let web: IPadWebRules
 
   init(
     profileId: UUID?,
@@ -41,6 +45,7 @@ struct ActiveSessionCloudRecord: Equatable {
     sessionId: String?,
     updatedAt: Date,
     sequence: Int64? = nil,
+    web: IPadWebRules = .none,
     schemaVersion: Int = ActiveSessionCloudRecord.currentSchemaVersion
   ) {
     self.profileId = profileId
@@ -49,6 +54,7 @@ struct ActiveSessionCloudRecord: Equatable {
     self.updatedAt = updatedAt
     self.schemaVersion = schemaVersion
     self.sequence = sequence
+    self.web = web
   }
 
   init(record: CKRecord) throws {
@@ -79,6 +85,10 @@ struct ActiveSessionCloudRecord: Equatable {
       sessionId: record[Field.sessionId] as? String,
       updatedAt: updatedAt,
       sequence: (record[Field.sequence] as? NSNumber)?.int64Value,
+      web: IPadWebRules(
+        domains: record[Field.domains] as? [String] ?? [],
+        // An unknown mode still blocks the listed domains.
+        mode: (record[Field.domainMode] as? String).flatMap(IPadWebRules.Mode.init) ?? .block),
       schemaVersion: record[Field.schemaVersion] as? Int ?? 1
     )
   }
@@ -103,6 +113,8 @@ struct ActiveSessionCloudRecord: Equatable {
     record[Field.updatedAt] = updatedAt
     record[Field.schemaVersion] = schemaVersion
     record[Field.sequence] = sequence.map { NSNumber(value: $0) }
+    record[Field.domains] = web.domains.isEmpty ? nil : web.domains
+    record[Field.domainMode] = web.blocksAnything ? web.mode.rawValue : nil
   }
 
   /// Fetch-modify-save step. The app and the DeviceActivityMonitor extension both write this record,

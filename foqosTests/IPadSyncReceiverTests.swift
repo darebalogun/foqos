@@ -151,6 +151,51 @@ final class IPadSyncReceiverTests: XCTestCase {
     XCTAssertEqual(applier.calls, [])
   }
 
+  func testGivenRecordWithWebsites_WhenReceived_ThenAppliesThemAndRemembersThem() {
+    let web = IPadWebRules(domains: ["example.com"], mode: .block)
+    let value = ActiveSessionCloudRecord(
+      profileId: work, state: .active, sessionId: "s", updatedAt: t0, sequence: 1, web: web)
+
+    XCTAssertEqual(receiver().receive(value), .shielded(work))
+    XCTAssertEqual(applier.webApplied, [web])
+    XCTAssertEqual(store.state?.shieldedWeb, web)
+  }
+
+  func testGivenNoAppPicksButWebsites_WhenReceived_ThenStillBlocksWebsites() {
+    let value = ActiveSessionCloudRecord(
+      profileId: study, state: .active, sessionId: "s", updatedAt: t0, sequence: 1,
+      web: IPadWebRules(domains: ["example.com"], mode: .block))
+
+    XCTAssertEqual(receiver().receive(value), .shielded(study))
+  }
+
+  func testGivenFailClosed_WhenUndecodableArrives_ThenReappliesLastWebsites() {
+    let web = IPadWebRules(domains: ["example.com"], mode: .allowOnly)
+    let sut = receiver(.shieldLastProfile)
+    sut.receive(
+      ActiveSessionCloudRecord(
+        profileId: work, state: .active, sessionId: "s", updatedAt: t0, sequence: 1, web: web))
+    applier.webApplied = []
+
+    XCTAssertEqual(sut.receiveUndecodable(), .shielded(work))
+    XCTAssertEqual(applier.webApplied, [web])
+  }
+
+  func testGivenStateSavedBeforeWebSync_WhenLoaded_ThenDecodesWithoutWebsites() throws {
+    let old =
+      #"{"lastApplied":{"sequence":3,"updatedAt":0},"shieldedProfileId":"52990B36-727A-40CA-9427-E26434984634"}"#
+    let state = try JSONDecoder().decode(IPadSyncReceiverState.self, from: Data(old.utf8))
+
+    XCTAssertEqual(state.shieldedProfileId, work)
+    XCTAssertNil(state.shieldedWeb)
+  }
+
+  func testGivenWebRules_WhenChecked_ThenAllowOnlyAlwaysBlocksAndEmptyBlockListDoesNot() {
+    XCTAssertFalse(IPadWebRules.none.blocksAnything)
+    XCTAssertTrue(IPadWebRules(domains: [], mode: .allowOnly).blocksAnything)
+    XCTAssertTrue(IPadWebRules(domains: ["a.com"], mode: .block).blocksAnything)
+  }
+
   func testGivenUserDefaultsStore_WhenSavedAndLoaded_ThenStateRoundTrips() {
     let suite = "IPadSyncReceiverTests"
     UserDefaults().removePersistentDomain(forName: suite)
@@ -174,12 +219,15 @@ private final class FakeShieldApplier: IPadShieldApplying {
 
   let configuredProfiles: Set<UUID>
   var calls: [Call] = []
+  var webApplied: [IPadWebRules] = []
 
   init(configuredProfiles: Set<UUID>) { self.configuredProfiles = configuredProfiles }
 
-  func shield(profileId: UUID) -> Bool {
+  /// Like the real applier: succeeds with app picks or with website rules to apply.
+  func shield(profileId: UUID, web: IPadWebRules) -> Bool {
     calls.append(.shield(profileId))
-    return configuredProfiles.contains(profileId)
+    webApplied.append(web)
+    return configuredProfiles.contains(profileId) || web.blocksAnything
   }
 
   func lift() { calls.append(.lift) }

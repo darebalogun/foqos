@@ -103,5 +103,17 @@ Non-goal (v1): iPad starting/stopping sessions. The iPad is a **receiver only**.
 - **Personal fork only**, no upstream PR to awaseem/foqos. Record changes stay additive anyway, because the
   Mac sync reads the same KVS record (invariant 1).
 
+- **Website sync** (decided 2026-12-05). Each iPad-sync profile's websites sync to the iPad as plain domain
+  strings, together with its allow/block mode. This is a deliberate exception to "profileId + state only".
+  App tokens are still never synced.
+  - They travel in the CloudKit `ActiveSession` record as optional fields `domains` (list) and `domainMode`.
+    Older records decode as having no website rules. The Mac's KVS record is unchanged.
+  - The iPad applies them with `webContent.blockedByFilter`, mapped the same way as on the iPhone. This
+    happens alongside the iPad's app picks, in both the app and the notification extension. A profile with
+    websites but no app picks still blocks the websites.
+  - Before a TestFlight or App Store build, deploy the new CloudKit fields to the Production schema.
+  - Editing a profile's websites during a session reaches the iPad at the next session change, not
+    immediately.
+
 ## Open questions for Dare
 - Which iPad model / iPadOS version?

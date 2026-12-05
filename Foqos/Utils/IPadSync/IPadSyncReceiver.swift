@@ -3,7 +3,9 @@ import Foundation
 /// Applies or lifts the iPad's shield. Implemented over ManagedSettings in the app and by fakes in
 /// tests. `shield` returns false when the iPad has no local app selection for the profile.
 protocol IPadShieldApplying {
-  func shield(profileId: UUID) -> Bool
+  /// Applies the iPad's app picks for the profile plus the synced website rules. Returns false when
+  /// there is nothing to apply (no picks and no website rules).
+  func shield(profileId: UUID, web: IPadWebRules) -> Bool
   func lift()
 }
 
@@ -15,6 +17,9 @@ protocol IPadSyncReceiverStore {
 struct IPadSyncReceiverState: Codable, Equatable {
   let lastApplied: IPadSyncMarker
   let shieldedProfileId: UUID?
+  /// Website rules in force, so failing closed can re-apply them. Nil in state saved before
+  /// website sync.
+  var shieldedWeb: IPadWebRules? = nil
 }
 
 /// What to do with an update the iPad can't understand (for example a state added by a newer
@@ -68,8 +73,11 @@ final class IPadSyncReceiver {
 
     switch IPadShieldPolicy.action(for: record) {
     case .shield(let profileId):
-      if applier.shield(profileId: profileId) {
-        store.save(IPadSyncReceiverState(lastApplied: record.marker, shieldedProfileId: profileId))
+      if applier.shield(profileId: profileId, web: record.web) {
+        store.save(
+          IPadSyncReceiverState(
+            lastApplied: record.marker, shieldedProfileId: profileId,
+            shieldedWeb: record.web.blocksAnything ? record.web : nil))
         return .shielded(profileId)
       }
       applier.lift()
@@ -98,13 +106,15 @@ final class IPadSyncReceiver {
       }
       return .lifted
     case .shieldLastProfile:
-      for profileId in [profileIdHint, last?.shieldedProfileId].compactMap({ $0 })
-      where applier.shield(profileId: profileId) {
+      for profileId in [profileIdHint, last?.shieldedProfileId].compactMap({ $0 }) {
+        // Website rules are only known for the profile that was last shielded.
+        let web = profileId == last?.shieldedProfileId ? (last?.shieldedWeb ?? .none) : .none
+        guard applier.shield(profileId: profileId, web: web) else { continue }
         store.save(
           IPadSyncReceiverState(
             lastApplied: last?.lastApplied
               ?? IPadSyncMarker(sequence: nil, updatedAt: .distantPast),
-            shieldedProfileId: profileId))
+            shieldedProfileId: profileId, shieldedWeb: web.blocksAnything ? web : nil))
         return .shielded(profileId)
       }
       return .unchanged

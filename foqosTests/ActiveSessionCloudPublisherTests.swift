@@ -19,6 +19,25 @@ final class ActiveSessionCloudPublisherTests: XCTestCase {
         profileId: profileId, state: .active, sessionId: "session-1", updatedAt: t0, sequence: 7))
   }
 
+  func testGivenProfileWithWebsites_WhenBuildingRecord_ThenCarriesNormalizedDomainsAndMode() {
+    let model = BlockedProfiles(
+      id: profileId, name: "Work", enableAllowModeDomains: true, enableIPadSync: true,
+      domains: ["Example.com.", " news.site", "example.com"])
+
+    let record = ActiveSessionCloudPublisher.record(
+      session: session(), profile: BlockedProfiles.getSnapshot(for: model), sequence: 7, now: t0)
+
+    XCTAssertEqual(
+      record.web, IPadWebRules(domains: ["example.com", "news.site"], mode: .allowOnly))
+  }
+
+  func testGivenNoSession_WhenBuildingRecord_ThenNoWebRules() {
+    let record = ActiveSessionCloudPublisher.record(
+      session: nil, profile: profile(iPadSync: true), sequence: 7, now: t0)
+
+    XCTAssertEqual(record.web, .none)
+  }
+
   func testGivenProfileWithoutIPadSync_WhenBuildingRecord_ThenInactiveEvenIfMacSyncIsOn() {
     let record = ActiveSessionCloudPublisher.record(
       session: session(), profile: profile(iPadSync: false, macSync: true), sequence: 7, now: t0)
