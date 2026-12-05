@@ -39,12 +39,14 @@ class TimerActivityUtil {
     let currentProfile = getProfile(for: currentSession, callbackProfile: callbackProfile)
     // A missing profile must not turn an unrelated active session into an inactive cloud record.
     guard currentSession == nil || currentProfile != nil else { return }
-    guard
-      currentProfile?.enableMacSync == true
-        || getProfile(for: previousSession, callbackProfile: callbackProfile)?.enableMacSync == true
-    else { return }
+    let previousProfile = getProfile(for: previousSession, callbackProfile: callbackProfile)
 
-    ActiveProfileSyncStore.publish(session: currentSession, profile: currentProfile)
+    if currentProfile?.enableMacSync == true || previousProfile?.enableMacSync == true {
+      ActiveProfileSyncStore.publish(session: currentSession, profile: currentProfile)
+    }
+    if currentProfile?.enableIPadSync == true || previousProfile?.enableIPadSync == true {
+      ActiveSessionCloudPublisher.publish(session: currentSession, profile: currentProfile)
+    }
   }
 
   private static func getTimerParts(from activity: DeviceActivityName) -> (

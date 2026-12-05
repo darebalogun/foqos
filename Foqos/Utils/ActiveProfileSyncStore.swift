@@ -52,7 +52,7 @@ enum ActiveProfileSyncStore {
     }
   }
 
-  private static func state(
+  static func state(
     for session: SharedData.SessionSnapshot,
     profile: SharedData.ProfileSnapshot
   ) -> ActiveProfileSyncRecord.State {

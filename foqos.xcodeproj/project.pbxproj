@@ -245,6 +245,10 @@
 				Utils/ActiveProfileSyncStore.swift,
 				Utils/AppBlockerUtil.swift,
 				Utils/BlockingWarning.swift,
+				Utils/IPadSync/ActiveSessionCloudPublisher.swift,
+				Utils/IPadSync/ActiveSessionCloudRecord.swift,
+				Utils/IPadSync/ActiveSessionSequence.swift,
+				Utils/IPadSync/IPadShieldPolicy.swift,
 				Utils/SoftUnblockGrantScheduler.swift,
 				Utils/SoftUnblockGrantStore.swift,
 			);
