@@ -9,6 +9,9 @@ struct FoqosMacApp: App {
   @StateObject private var filterManager: FoqosFilterManager
   @StateObject private var onboardingController: FoqosOnboardingWindowController
   @StateObject private var updaterController: FoqosUpdaterController
+  @StateObject private var appBlocker: AppBlocker
+  @StateObject private var appBlockingWindowController: AppBlockingWindowController
+  @StateObject private var loginItemController: LoginItemController
 
   init() {
     let appFields = [
@@ -22,12 +25,20 @@ struct FoqosMacApp: App {
     let filterManager = FoqosFilterManager()
     let onboardingController = FoqosOnboardingWindowController(filterManager: filterManager)
     _filterManager = StateObject(wrappedValue: filterManager)
-    _controller = StateObject(wrappedValue: FoqosMacController(filterManager: filterManager))
+    let appBlocker = AppBlocker()
+    let loginItemController = LoginItemController()
+    _appBlocker = StateObject(wrappedValue: appBlocker)
+    _appBlockingWindowController = StateObject(
+      wrappedValue: AppBlockingWindowController(appBlocker: appBlocker))
+    _loginItemController = StateObject(wrappedValue: loginItemController)
+    _controller = StateObject(
+      wrappedValue: FoqosMacController(filterManager: filterManager, appBlocker: appBlocker))
     _onboardingController = StateObject(wrappedValue: onboardingController)
     _updaterController = StateObject(wrappedValue: FoqosUpdaterController())
     appDelegate.configure(
       filterManager: filterManager,
-      onboardingController: onboardingController
+      onboardingController: onboardingController,
+      loginItemController: loginItemController
     )
 
     #if DEBUG
@@ -61,6 +72,9 @@ struct FoqosMacApp: App {
         .environmentObject(filterManager)
         .environmentObject(onboardingController)
         .environmentObject(updaterController)
+        .environmentObject(appBlocker)
+        .environmentObject(appBlockingWindowController)
+        .environmentObject(loginItemController)
     } label: {
       Label("Foqos", systemImage: menuBarSystemImage)
     }
@@ -72,7 +86,7 @@ struct FoqosMacApp: App {
     case .approvalRequired, .disabled, .failed, .notConfigured, .requiresRestart:
       return "exclamationmark.triangle.fill"
     case .enabled:
-      return controller.isBlocking ? "hourglass.circle.fill" : "hourglass"
+      return controller.isBlocking || appBlocker.isBlocking ? "hourglass.circle.fill" : "hourglass"
     case .activatingExtension, .configuringFilter, .unknown:
       return "hourglass"
     }

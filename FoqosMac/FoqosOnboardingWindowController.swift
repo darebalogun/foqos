@@ -105,23 +105,28 @@ final class FoqosOnboardingWindowController: NSObject, ObservableObject, NSWindo
 final class FoqosMacAppDelegate: NSObject, NSApplicationDelegate {
   private var filterManager: FoqosFilterManager?
   private var onboardingController: FoqosOnboardingWindowController?
+  private var loginItemController: LoginItemController?
   private var hasFinishedLaunching = false
 
   func configure(
     filterManager: FoqosFilterManager,
-    onboardingController: FoqosOnboardingWindowController
+    onboardingController: FoqosOnboardingWindowController,
+    loginItemController: LoginItemController
   ) {
     self.filterManager = filterManager
     self.onboardingController = onboardingController
+    self.loginItemController = loginItemController
 
     if hasFinishedLaunching {
       onboardingController.showIfNeeded()
+      loginItemController.registerOnFirstLaunch()
     }
   }
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     hasFinishedLaunching = true
     onboardingController?.showIfNeeded()
+    loginItemController?.registerOnFirstLaunch()
   }
 
   func applicationDidBecomeActive(_ notification: Notification) {

@@ -5,6 +5,9 @@ struct MenuBarContentView: View {
   @EnvironmentObject private var filterManager: FoqosFilterManager
   @EnvironmentObject private var onboardingController: FoqosOnboardingWindowController
   @EnvironmentObject private var updaterController: FoqosUpdaterController
+  @EnvironmentObject private var appBlocker: AppBlocker
+  @EnvironmentObject private var appBlockingWindowController: AppBlockingWindowController
+  @EnvironmentObject private var loginItemController: LoginItemController
 
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
@@ -13,6 +16,8 @@ struct MenuBarContentView: View {
       Divider()
 
       blockedDomainsSection
+
+      blockedAppsSection
 
       Divider()
 
@@ -26,6 +31,7 @@ struct MenuBarContentView: View {
     .frame(width: 360)
     .onAppear {
       filterManager.refreshStatus()
+      loginItemController.refresh()
     }
   }
 
@@ -66,6 +72,33 @@ struct MenuBarContentView: View {
       } else {
         ForEach(controller.activeDomains, id: \.self) { domain in
           Label(domain, systemImage: "globe")
+            .lineLimit(1)
+        }
+      }
+    }
+  }
+
+  private var activeBlockedApps: [BlockedApp] {
+    guard controller.isSessionActive, let profileId = controller.syncedRecord?.profileId else {
+      return []
+    }
+    return appBlocker.lists.apps(for: profileId).filter {
+      appBlocker.blockedBundleIds.contains($0.bundleId.lowercased())
+    }
+  }
+
+  private var blockedAppsSection: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      Text("Blocked Apps")
+        .font(.subheadline.weight(.semibold))
+
+      if activeBlockedApps.isEmpty {
+        Text("No blocked apps are active.")
+          .font(.caption)
+          .foregroundStyle(.secondary)
+      } else {
+        ForEach(activeBlockedApps, id: \.bundleId) { app in
+          Label(app.name, systemImage: "app.badge.checkmark")
             .lineLimit(1)
         }
       }
@@ -118,12 +151,34 @@ struct MenuBarContentView: View {
       }
       .help("Refresh Foqos state")
 
+      MenuActionItem(title: "Choose Blocked Apps…") {
+        appBlockingWindowController.show()
+      }
+      .help("Choose apps on this Mac to quit while each profile is active")
+
+      MenuActionItem(
+        title: loginItemController.isEnabled
+          ? "✓ Open at Login"
+          : loginItemController.requiresApproval
+            ? "Open at Login (Needs Approval)" : "Open at Login"
+      ) {
+        if loginItemController.requiresApproval {
+          loginItemController.openLoginItemsSettings()
+        } else {
+          loginItemController.setEnabled(!loginItemController.isEnabled)
+        }
+      }
+      .help("Start Foqos when you log in so blocking resumes after a restart")
+
       DiagnosticsExportButton(isMenuItem: true)
 
-      MenuActionItem(title: "Quit Foqos") {
+      MenuActionItem(title: "Quit Foqos", isEnabled: !controller.isSessionActive) {
         controller.quit()
       }
-      .help("Quit Foqos")
+      .help(
+        controller.isSessionActive
+          ? "Foqos can't be quit during an active session. End it on your iPhone."
+          : "Quit Foqos")
     }
     .padding(.horizontal, -8)
   }
@@ -281,9 +336,14 @@ struct MenuActionItem: View {
   let filterManager = FoqosFilterManager()
   let onboardingController = FoqosOnboardingWindowController(filterManager: filterManager)
 
+  let appBlocker = AppBlocker()
+
   MenuBarContentView()
-    .environmentObject(FoqosMacController(filterManager: filterManager))
+    .environmentObject(FoqosMacController(filterManager: filterManager, appBlocker: appBlocker))
     .environmentObject(filterManager)
+    .environmentObject(appBlocker)
+    .environmentObject(AppBlockingWindowController(appBlocker: appBlocker))
+    .environmentObject(LoginItemController())
     .environmentObject(onboardingController)
     .environmentObject(FoqosUpdaterController())
 }

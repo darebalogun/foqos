@@ -7,6 +7,7 @@ final class FoqosMacController: ObservableObject {
 
   private let cloudStore = NSUbiquitousKeyValueStore.default
   private let filterManager: FoqosFilterManager
+  let appBlocker: AppBlocker
   private var cloudObserver: NSObjectProtocol?
   private var identityObserver: NSObjectProtocol?
   private let diagnostics = MacDiagnostics.shared
@@ -35,8 +36,14 @@ final class FoqosMacController: ObservableObject {
     FileManager.default.ubiquityIdentityToken != nil
   }
 
-  init(filterManager: FoqosFilterManager = FoqosFilterManager()) {
+  /// True while the synced profile is active, whether or not this Mac has rules for it.
+  var isSessionActive: Bool {
+    syncedRecord?.state == .active
+  }
+
+  init(filterManager: FoqosFilterManager, appBlocker: AppBlocker) {
     self.filterManager = filterManager
+    self.appBlocker = appBlocker
 
     startObserving()
     refreshFromCloud(trigger: "app_launch")
@@ -104,10 +111,13 @@ final class FoqosMacController: ObservableObject {
     applyCurrentRules(attemptID: attemptID)
   }
 
+  /// Quits the menu-bar app. The filter's current rules are kept: the Mac is a receiver and
+  /// must not lift blocking for a session the iPhone still considers active. The menu offers
+  /// Quit only while no session is active, so the kept rules are normally already disabled.
   func quit() {
     diagnostics.record(
-      "app.quit_requested", "Submitting disabled rules before quitting; completion is not awaited.")
-    filterManager.setRules(.disabled)
+      "app.quit_requested", "Quitting; website filter rules are left as they are.",
+      fields: ["sessionActive": String(isSessionActive)])
     NSApplication.shared.terminate(nil)
   }
 
@@ -174,5 +184,6 @@ final class FoqosMacController: ObservableObject {
         domains: activeDomains
       ), attemptID: attemptID
     )
+    appBlocker.apply(record: syncedRecord)
   }
 }
