@@ -25,7 +25,7 @@ final class FoqosMacController: ObservableObject {
       return []
     }
 
-    return FilterRules.normalize(syncedRecord?.domains ?? [])
+    return MacDomainRules.blockTargets(syncedRecord?.domains ?? [])
   }
 
   var isAllowModeActive: Bool {
