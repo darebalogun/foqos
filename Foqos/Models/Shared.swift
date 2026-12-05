@@ -39,6 +39,7 @@ enum SharedData {
     var enableSafariBlocking: Bool
     var enableAdultContentBlocking: Bool? = nil
     var enableMacSync: Bool? = nil
+    var enableIPadSync: Bool? = nil
 
     var domains: [String]?
 

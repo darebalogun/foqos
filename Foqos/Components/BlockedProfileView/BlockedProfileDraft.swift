@@ -20,6 +20,7 @@ final class BlockedProfileDraft: ObservableObject {
   @Published var enableSafariBlocking: Bool
   @Published var enableAdultContentBlocking: Bool
   @Published var enableMacSync: Bool
+  @Published var enableIPadSync: Bool
   @Published var disableBackgroundStops: Bool
   @Published var enableHardMode: Bool
   @Published var hardModeDurationInMinutes: Int
@@ -58,6 +59,7 @@ final class BlockedProfileDraft: ObservableObject {
     enableBlockAppInstallation = profile?.enableBlockAppInstallation ?? false
     enableAllowMode = profile?.enableAllowMode ?? false
     enableMacSync = isMacSyncEnabled
+    enableIPadSync = profile?.enableIPadSync ?? false
     enableAllowModeDomain = isMacSyncEnabled ? false : profile?.enableAllowModeDomains ?? false
     enableSafariBlocking = profile?.enableSafariBlocking ?? true
     enableAdultContentBlocking =
@@ -161,6 +163,7 @@ final class BlockedProfileDraft: ObservableObject {
         enableSafariBlocking: enableSafariBlocking,
         enableAdultContentBlocking: enableAdultContentBlocking,
         enableMacSync: enableMacSync,
+        enableIPadSync: enableIPadSync,
         domains: domains,
         physicalUnblockItems: .some(physicalUnblockItemsToSave),
         schedule: schedule,
@@ -195,6 +198,7 @@ final class BlockedProfileDraft: ObservableObject {
       enableSafariBlocking: enableSafariBlocking,
       enableAdultContentBlocking: enableAdultContentBlocking,
       enableMacSync: enableMacSync,
+      enableIPadSync: enableIPadSync,
       domains: domains,
       physicalUnblockItems: physicalUnblockItemsToSave,
       schedule: schedule,

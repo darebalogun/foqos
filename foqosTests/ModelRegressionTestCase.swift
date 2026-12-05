@@ -19,7 +19,7 @@ class ModelRegressionTestCase: XCTestCase {
     for key in savedDefaults.keys { suite.removeObject(forKey: key) }
     container = try ModelContainer(
       for: BlockedProfileSession.self, BlockedProfiles.self,
-      configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+      configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     )
     context = ModelContext(container)
     context.autosaveEnabled = false
@@ -110,6 +110,7 @@ class ModelRegressionTestCase: XCTestCase {
       snapshot.enableAdultContentBlocking, profile.enableAdultContentBlocking, file: file,
       line: line)
     XCTAssertEqual(snapshot.enableMacSync, profile.enableMacSync, file: file, line: line)
+    XCTAssertEqual(snapshot.enableIPadSync, profile.enableIPadSync, file: file, line: line)
     XCTAssertEqual(snapshot.domains, profile.domains, file: file, line: line)
     XCTAssertEqual(
       snapshot.physicalUnblockItems, profile.physicalUnblockItems, file: file, line: line)

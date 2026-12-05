@@ -210,6 +210,16 @@ struct BlockedProfileDomainsFields: View {
     ProfileFieldDivider(isVisible: showsSeparators)
 
     CustomToggle(
+      title: "Sync to iPad",
+      description:
+        "Shield this profile's apps on your iPad while a session runs. Pick the apps on the iPad.",
+      isOn: $draft.enableIPadSync,
+      isDisabled: disabled
+    )
+
+    ProfileFieldDivider(isVisible: showsSeparators)
+
+    CustomToggle(
       title: "Allow Only Selected Domains",
       description:
         "Only selected domains stay available during sessions.",

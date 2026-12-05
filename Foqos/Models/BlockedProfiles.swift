@@ -28,6 +28,7 @@ class BlockedProfiles {
   var enableSafariBlocking: Bool = true
   var enableAdultContentBlocking: Bool = false
   var enableMacSync: Bool = false
+  var enableIPadSync: Bool = false
 
   @available(
     *, deprecated, message: "Use physicalUnblockItems instead - supports multiple NFC/QR codes"
@@ -80,6 +81,7 @@ class BlockedProfiles {
     enableSafariBlocking: Bool = true,
     enableAdultContentBlocking: Bool = false,
     enableMacSync: Bool = false,
+    enableIPadSync: Bool = false,
     order: Int = 0,
     domains: [String]? = nil,
     physicalUnblockItems: [PhysicalUnblockItem]? = nil,
@@ -113,6 +115,7 @@ class BlockedProfiles {
     self.enableSafariBlocking = enableSafariBlocking
     self.enableAdultContentBlocking = enableMacSync ? false : enableAdultContentBlocking
     self.enableMacSync = enableMacSync
+    self.enableIPadSync = enableIPadSync
     self.domains = domains
 
     self.physicalUnblockItems = PhysicalUnblockItem.normalizedItems(physicalUnblockItems)

@@ -118,6 +118,7 @@ extension BlockedProfiles {
     enableSafariBlocking: Bool? = nil,
     enableAdultContentBlocking: Bool? = nil,
     enableMacSync: Bool? = nil,
+    enableIPadSync: Bool? = nil,
     order: Int? = nil,
     domains: [String]? = nil,
     physicalUnblockItems: [PhysicalUnblockItem]?? = nil,
@@ -209,6 +210,10 @@ extension BlockedProfiles {
 
     if let newEnableMacSync = enableMacSync {
       profile.enableMacSync = newEnableMacSync
+    }
+
+    if let enableIPadSync {
+      profile.enableIPadSync = enableIPadSync
     }
 
     if profile.enableMacSync {
@@ -317,6 +322,7 @@ extension BlockedProfiles {
       enableSafariBlocking: profile.enableSafariBlocking,
       enableAdultContentBlocking: profile.enableAdultContentBlocking,
       enableMacSync: profile.enableMacSync,
+      enableIPadSync: profile.enableIPadSync,
       domains: profile.domains,
       physicalUnblockNFCTagId: nil,
       physicalUnblockQRCodeId: nil,
@@ -378,6 +384,7 @@ extension BlockedProfiles {
     enableSafariBlocking: Bool = true,
     enableAdultContentBlocking: Bool = false,
     enableMacSync: Bool = false,
+    enableIPadSync: Bool = false,
     domains: [String]? = nil,
     physicalUnblockItems: [PhysicalUnblockItem]? = nil,
     schedule: BlockedProfileSchedule? = nil,
@@ -408,6 +415,7 @@ extension BlockedProfiles {
       enableSafariBlocking: enableSafariBlocking,
       enableAdultContentBlocking: enableAdultContentBlocking,
       enableMacSync: enableMacSync,
+      enableIPadSync: enableIPadSync,
       order: profileOrder,
       domains: domains,
       physicalUnblockItems: physicalUnblockItems,
@@ -457,6 +465,7 @@ extension BlockedProfiles {
       enableSafariBlocking: source.enableSafariBlocking,
       enableAdultContentBlocking: source.enableAdultContentBlocking,
       enableMacSync: source.enableMacSync,
+      enableIPadSync: source.enableIPadSync,
       order: nextOrder,
       domains: source.domains,
       physicalUnblockItems: source.physicalUnblockItems,
