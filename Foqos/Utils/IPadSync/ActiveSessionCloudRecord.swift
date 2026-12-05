@@ -46,15 +46,6 @@ struct ActiveSessionCloudRecord: Equatable {
     self.schemaVersion = schemaVersion
   }
 
-  init(syncRecord: ActiveProfileSyncRecord) {
-    self.init(
-      profileId: syncRecord.profileId,
-      state: syncRecord.state,
-      sessionId: syncRecord.sessionId,
-      updatedAt: syncRecord.updatedAt
-    )
-  }
-
   init(record: CKRecord) throws {
     guard record.recordType == Self.recordType else {
       throw DecodingError.wrongRecordType(record.recordType)
@@ -86,6 +77,9 @@ struct ActiveSessionCloudRecord: Equatable {
     )
   }
 
+  /// For the first save only. The record name is fixed, so a fresh `CKRecord` has no change tag and
+  /// a later save of one fails with `serverRecordChanged`. After that, fetch the server record (or
+  /// take it from the error) and use `applyIfNewer(to:)`.
   func makeRecord() -> CKRecord {
     let record = CKRecord(recordType: Self.recordType, recordID: Self.recordID)
     apply(to: record)
@@ -100,5 +94,21 @@ struct ActiveSessionCloudRecord: Equatable {
     record[Field.sessionId] = sessionId
     record[Field.updatedAt] = updatedAt
     record[Field.schemaVersion] = schemaVersion
+  }
+
+  /// Fetch-modify-save step. The app and the DeviceActivityMonitor extension both write this record,
+  /// so a slower, older write must not roll the server back. Returns false when the server already
+  /// holds a same-or-newer update and the save should be skipped. An undecodable server record is
+  /// overwritten.
+  @discardableResult
+  func applyIfNewer(to record: CKRecord) -> Bool {
+    if let server = try? Self(record: record),
+      !IPadShieldPolicy.shouldApply(
+        updatedAt: updatedAt, lastAppliedAt: server.updatedAt, now: updatedAt)
+    {
+      return false
+    }
+    apply(to: record)
+    return true
   }
 }

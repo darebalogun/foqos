@@ -7,7 +7,8 @@ final class ActiveSessionCloudRecordTests: XCTestCase {
   private let profileId = UUID(uuidString: "52990B36-727A-40CA-9427-E26434984634")!
   private let updatedAt = Date(timeIntervalSinceReferenceDate: 786_000_000)
 
-  func testGivenSchemaConstants_ThenMatchTheCloudKitSpikeLayout() {
+  // These must match the spike builds already installed on devices (spike/cloudkit-push).
+  func testGivenSchemaConstants_WhenRead_ThenMatchTheCloudKitSpikeLayout() {
     XCTAssertEqual(ActiveSessionCloudRecord.recordType, "ActiveSession")
     XCTAssertEqual(ActiveSessionCloudRecord.zoneID.zoneName, "FoqosSync")
     XCTAssertEqual(ActiveSessionCloudRecord.recordID.recordName, "active")
@@ -151,14 +152,45 @@ final class ActiveSessionCloudRecordTests: XCTestCase {
     }
   }
 
-  func testGivenKVSSyncRecord_WhenConverted_ThenOnlyIdentityAndStateAreKept() {
-    let sync = ActiveProfileSyncRecord(
-      profileId: profileId, profileName: "Work", sessionId: "session-1",
-      domains: ["example.com"], domainMode: .allowOnly, state: .breakActive, updatedAt: updatedAt
-    )
-    XCTAssertEqual(
-      ActiveSessionCloudRecord(syncRecord: sync),
-      ActiveSessionCloudRecord(
-        profileId: profileId, state: .breakActive, sessionId: "session-1", updatedAt: updatedAt))
+  func testGivenSchemaVersionFetchedAsInt64Number_WhenDecoded_ThenVersionIsRead() throws {
+    let record = ActiveSessionCloudRecord(
+      profileId: profileId, state: .active, sessionId: "s", updatedAt: updatedAt
+    ).makeRecord()
+    record["schemaVersion"] = NSNumber(value: Int64(3))
+
+    XCTAssertEqual(try ActiveSessionCloudRecord(record: record).schemaVersion, 3)
+  }
+
+  func testGivenOlderServerRecord_WhenApplyingIfNewer_ThenServerIsUpdated() throws {
+    let server = ActiveSessionCloudRecord(
+      profileId: profileId, state: .active, sessionId: "s", updatedAt: updatedAt
+    ).makeRecord()
+    let newer = ActiveSessionCloudRecord(
+      profileId: nil, state: .inactive, sessionId: nil, updatedAt: updatedAt.addingTimeInterval(1))
+
+    XCTAssertTrue(newer.applyIfNewer(to: server))
+    XCTAssertEqual(try ActiveSessionCloudRecord(record: server), newer)
+  }
+
+  func testGivenNewerServerRecord_WhenApplyingIfNewer_ThenServerIsLeftAlone() throws {
+    let current = ActiveSessionCloudRecord(
+      profileId: profileId, state: .active, sessionId: "s2", updatedAt: updatedAt)
+    let server = current.makeRecord()
+    let stale = ActiveSessionCloudRecord(
+      profileId: nil, state: .inactive, sessionId: nil, updatedAt: updatedAt.addingTimeInterval(-1))
+
+    XCTAssertFalse(stale.applyIfNewer(to: server))
+    XCTAssertEqual(try ActiveSessionCloudRecord(record: server), current)
+  }
+
+  func testGivenUndecodableServerRecord_WhenApplyingIfNewer_ThenServerIsOverwritten() throws {
+    let server = CKRecord(
+      recordType: ActiveSessionCloudRecord.recordType, recordID: ActiveSessionCloudRecord.recordID)
+    server["state"] = "somethingNew"
+    let value = ActiveSessionCloudRecord(
+      profileId: profileId, state: .active, sessionId: "s", updatedAt: updatedAt)
+
+    XCTAssertTrue(value.applyIfNewer(to: server))
+    XCTAssertEqual(try ActiveSessionCloudRecord(record: server), value)
   }
 }
