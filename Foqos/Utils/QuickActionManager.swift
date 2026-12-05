@@ -49,6 +49,7 @@ final class FoqosAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificatio
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
   ) -> Bool {
     UNUserNotificationCenter.current().delegate = self
+    IPadAppSyncMode.adoptLaunchArgument()
     if IPadSyncController.isReceiverDevice { IPadSyncRefresh.register() }
     IPadSyncController.shared.start(application: application)
     return true

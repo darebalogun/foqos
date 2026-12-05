@@ -10,8 +10,10 @@ final class ActiveSessionCloudPublisherTests: XCTestCase {
   // MARK: - Record
 
   func testGivenOpenSessionForIPadSyncProfile_WhenBuildingRecord_ThenActiveWithIdentity() {
+    // App picks are covered in IPadAppSyncTests; this checks identity and state only.
     let record = ActiveSessionCloudPublisher.record(
-      session: session(), profile: profile(iPadSync: true), sequence: 7, now: t0)
+      session: session(), profile: profile(iPadSync: true), sequence: 7, now: t0,
+      appSyncMode: .localPicks)
 
     XCTAssertEqual(
       record,

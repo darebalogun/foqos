@@ -190,6 +190,16 @@ final class IPadSyncReceiverTests: XCTestCase {
     XCTAssertNil(state.shieldedWeb)
   }
 
+  func testGivenRecordWithSyncedApps_WhenReceived_ThenPassesThemAndRemembersThem() {
+    let apps = IPadSyncedApps(selectionData: Data([1, 2, 3]))
+    let value = ActiveSessionCloudRecord(
+      profileId: study, state: .active, sessionId: "s", updatedAt: t0, sequence: 1, apps: apps)
+
+    XCTAssertEqual(receiver().receive(value), .shielded(study))
+    XCTAssertEqual(applier.appsApplied, [apps])
+    XCTAssertEqual(store.state?.shieldedApps, apps)
+  }
+
   func testGivenWebRules_WhenChecked_ThenAllowOnlyAlwaysBlocksAndEmptyBlockListDoesNot() {
     XCTAssertFalse(IPadWebRules.none.blocksAnything)
     XCTAssertTrue(IPadWebRules(domains: [], mode: .allowOnly).blocksAnything)
@@ -220,14 +230,16 @@ private final class FakeShieldApplier: IPadShieldApplying {
   let configuredProfiles: Set<UUID>
   var calls: [Call] = []
   var webApplied: [IPadWebRules] = []
+  var appsApplied: [IPadSyncedApps] = []
 
   init(configuredProfiles: Set<UUID>) { self.configuredProfiles = configuredProfiles }
 
   /// Like the real applier: succeeds with app picks or with website rules to apply.
-  func shield(profileId: UUID, web: IPadWebRules) -> Bool {
+  func shield(profileId: UUID, web: IPadWebRules, apps: IPadSyncedApps) -> Bool {
     calls.append(.shield(profileId))
     webApplied.append(web)
-    return configuredProfiles.contains(profileId) || web.blocksAnything
+    appsApplied.append(apps)
+    return configuredProfiles.contains(profileId) || web.blocksAnything || apps.blocksAnything
   }
 
   func lift() { calls.append(.lift) }

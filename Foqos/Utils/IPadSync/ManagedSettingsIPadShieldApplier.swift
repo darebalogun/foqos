@@ -2,20 +2,27 @@ import FamilyControls
 import Foundation
 import ManagedSettings
 
-/// Shields apps on the iPad with the iPad's own app selection for a profile, and filters websites
-/// with the profile's synced domain rules (same mapping as the iPhone). Selections are picked on
-/// the iPad and never synced (tokens are device-scoped). Uses its own named store so it can't
+/// Shields apps on the iPad with the iPhone's synced picks plus the iPad's own extra picks for a
+/// profile, and filters websites with the profile's synced domain rules (same mapping as the
+/// iPhone). Uses its own named store so it can't
 /// collide with the iPhone-style session restrictions.
 final class ManagedSettingsIPadShieldApplier: IPadShieldApplying {
   private let store = ManagedSettingsStore(named: ManagedSettingsStore.Name("foqosIPadSync"))
   private let selection: (UUID) -> FamilyActivitySelection?
+  private let mode: () -> IPadAppSyncMode
 
-  init(selection: @escaping (UUID) -> FamilyActivitySelection?) {
+  init(
+    selection: @escaping (UUID) -> FamilyActivitySelection?,
+    mode: @escaping () -> IPadAppSyncMode = { IPadAppSyncMode.current() }
+  ) {
     self.selection = selection
+    self.mode = mode
   }
 
-  func shield(profileId: UUID, web: IPadWebRules) -> Bool {
-    let selection = selection(profileId) ?? FamilyActivitySelection()
+  func shield(profileId: UUID, web: IPadWebRules, apps: IPadSyncedApps) -> Bool {
+    let selection = IPadAppSelectionResolver.resolve(
+      mode: mode(), synced: apps.selectionData, local: self.selection(profileId)
+    ).selection
     let hasPicks =
       !selection.applicationTokens.isEmpty || !selection.categoryTokens.isEmpty
       || !selection.webDomainTokens.isEmpty

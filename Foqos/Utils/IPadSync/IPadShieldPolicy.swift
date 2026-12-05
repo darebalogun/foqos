@@ -20,6 +20,16 @@ struct IPadWebRules: Codable, Equatable {
   var blocksAnything: Bool { mode == .allowOnly || !domains.isEmpty }
 }
 
+/// The iPhone profile's app picks (FamilyActivitySelection, JSON-encoded opaque tokens), sent so
+/// the iPad needn't pick apps itself. Only between devices on the same Apple ID.
+struct IPadSyncedApps: Codable, Equatable {
+  let selectionData: Data?
+
+  static let none = IPadSyncedApps(selectionData: nil)
+
+  var blocksAnything: Bool { selectionData != nil }
+}
+
 enum IPadShieldAction: Equatable {
   case shield(profileId: UUID)
   case lift

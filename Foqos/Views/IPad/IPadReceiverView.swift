@@ -50,7 +50,9 @@ struct IPadReceiverView: View {
         } header: {
           Text("Profiles from your iPhone")
         } footer: {
-          Text("App choices stay on this iPad. Pick them here for each profile.")
+          Text(
+            "Apps you picked on your iPhone are blocked here too. Add extra apps for this iPad if you like."
+          )
         }
       }
       .navigationTitle("Foqos")
@@ -107,8 +109,8 @@ struct IPadReceiverView: View {
       HStack {
         Text(profile.name)
         Spacer()
-        Text(count == 0 ? "Choose apps" : "\(count) selected")
-          .foregroundStyle(count == 0 ? .orange : .secondary)
+        Text(count == 0 ? "iPhone apps" : "iPhone apps + \(count)")
+          .foregroundStyle(.secondary)
       }
     }
     .disabled(!requestAuthorizer.isAuthorized)

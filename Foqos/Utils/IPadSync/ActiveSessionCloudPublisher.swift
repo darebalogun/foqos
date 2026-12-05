@@ -69,7 +69,8 @@ enum ActiveSessionCloudPublisher {
     session: SharedData.SessionSnapshot?,
     profile: SharedData.ProfileSnapshot?,
     sequence: Int64,
-    now: Date
+    now: Date,
+    appSyncMode: IPadAppSyncMode = .current()
   ) -> ActiveSessionCloudRecord {
     if let session, session.endTime == nil,
       let profile, profile.id == session.blockedProfileId, profile.enableIPadSync == true
@@ -82,7 +83,10 @@ enum ActiveSessionCloudPublisher {
         sequence: sequence,
         web: IPadWebRules(
           domains: FilterRules.normalize(profile.domains ?? []),
-          mode: profile.enableAllowModeDomains ? .allowOnly : .block)
+          mode: profile.enableAllowModeDomains ? .allowOnly : .block),
+        apps: appSyncMode == .syncedSelection
+          ? IPadSyncedApps(selectionData: try? JSONEncoder().encode(profile.selectedActivity))
+          : .none
       )
     }
     return ActiveSessionCloudRecord(

@@ -31,9 +31,13 @@ Non-goal (v1): iPad starting/stopping sessions. The iPad is a **receiver only**.
    → You must build and run **both** the iPhone and iPad apps from this fork under your own team
    (and replace the App Store install on the iPhone). Change `DEVELOPMENT_TEAM`, bundle IDs, app group
    `group.dev.ambitionsoftware.foqos`, and KVS id to your own namespace.
-2. **App tokens don't travel (assumption — verify):** `FamilyActivitySelection` / `ApplicationToken`
-   are believed to be device-scoped and opaque. Do NOT sync selections. Sync only *state + profileId*;
-   the iPad keeps its own per-profile selection chosen with `FamilyActivityPicker` on the iPad.
+2. **App tokens do travel on one Apple ID (verified 2026-12-05, overturns the original assumption).**
+   An iPhone-picked token decoded and shielded on the iPad: YouTube, and also Reddit, which was never
+   picked on the iPad. The iPhone now sends the profile's `FamilyActivitySelection` in the CloudKit
+   record (`appSelection`, optional bytes). The iPad shields the iPhone's picks plus any extra picks made
+   on the iPad, and falls back to its own picks if the synced data doesn't decode. To compare in trials,
+   `-ipadAppSyncMode localPicks` turns syncing off. Option B (a bundle-ID catalog) is parked on the local
+   branch `feat/ipad-app-sync`.
 3. **Family Controls entitlement:** development builds on your own devices should work with the
    development entitlement; App Store/TestFlight distribution requires Apple's approval of the
    distribution entitlement (assumption — confirm in your developer account).

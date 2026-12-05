@@ -137,7 +137,7 @@ private struct FakeReader: ActiveSessionCloudReading {
 private final class RecordingApplier: IPadShieldApplying {
   var shielded: [UUID] = []
   var liftCount = 0
-  func shield(profileId: UUID, web: IPadWebRules) -> Bool {
+  func shield(profileId: UUID, web: IPadWebRules, apps: IPadSyncedApps) -> Bool {
     shielded.append(profileId)
     return true
   }
