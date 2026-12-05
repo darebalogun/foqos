@@ -105,28 +105,43 @@ final class FoqosOnboardingWindowController: NSObject, ObservableObject, NSWindo
 final class FoqosMacAppDelegate: NSObject, NSApplicationDelegate {
   private var filterManager: FoqosFilterManager?
   private var onboardingController: FoqosOnboardingWindowController?
-  private var loginItemController: LoginItemController?
+  private var controller: FoqosMacController?
   private var hasFinishedLaunching = false
 
   func configure(
     filterManager: FoqosFilterManager,
     onboardingController: FoqosOnboardingWindowController,
-    loginItemController: LoginItemController
+    controller: FoqosMacController
   ) {
     self.filterManager = filterManager
     self.onboardingController = onboardingController
-    self.loginItemController = loginItemController
+    self.controller = controller
 
     if hasFinishedLaunching {
       onboardingController.showIfNeeded()
-      loginItemController.registerOnFirstLaunch()
     }
   }
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     hasFinishedLaunching = true
     onboardingController?.showIfNeeded()
-    loginItemController?.registerOnFirstLaunch()
+  }
+
+  func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    let event = NSAppleEventManager.shared().currentAppleEvent
+    let isQuitEvent =
+      event?.eventClass == AEEventClass(kCoreEventClass)
+      && event?.eventID == AEEventID(kAEQuitApplication)
+    let reason = event?.attributeDescriptor(forKeyword: AEKeyword(kAEQuitReason))?.enumCodeValue
+    let sessionActive = controller?.isSessionActive ?? false
+    let allowed = KeepRunningPolicy.allowsTermination(
+      sessionActive: sessionActive, quitReason: reason, isAppleEvent: isQuitEvent)
+    if !allowed {
+      MacDiagnostics.shared.record(
+        "app.quit_refused", "Refused a quit request from another app during an active session.",
+        level: .warning)
+    }
+    return allowed ? .terminateNow : .terminateCancel
   }
 
   func applicationDidBecomeActive(_ notification: Notification) {

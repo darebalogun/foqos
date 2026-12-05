@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.darebalogun.foqos.mac.agent</string>
+	<key>BundleProgram</key>
+	<string>Contents/MacOS/Foqos for Mac</string>
+	<key>AssociatedBundleIdentifiers</key>
+	<array>
+		<string>com.darebalogun.foqos.mac</string>
+	</array>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>FOQOS_LAUNCHED_BY_AGENT</key>
+		<string>1</string>
+	</dict>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<dict>
+		<key>SuccessfulExit</key>
+		<false/>
+	</dict>
+	<key>LimitLoadToSessionType</key>
+	<string>Aqua</string>
+	<key>ProcessType</key>
+	<string>Interactive</string>
+</dict>
+</plist>

@@ -158,9 +158,10 @@ struct MenuBarContentView: View {
 
       MenuActionItem(
         title: loginItemController.isEnabled
-          ? "✓ Open at Login"
+          ? "✓ Keep Foqos Running"
           : loginItemController.requiresApproval
-            ? "Open at Login (Needs Approval)" : "Open at Login"
+            ? "Keep Foqos Running (Needs Approval)" : "Keep Foqos Running",
+        isEnabled: !(loginItemController.isEnabled && controller.isSessionActive)
       ) {
         if loginItemController.requiresApproval {
           loginItemController.openLoginItemsSettings()
@@ -168,7 +169,7 @@ struct MenuBarContentView: View {
           loginItemController.setEnabled(!loginItemController.isEnabled)
         }
       }
-      .help("Start Foqos when you log in so blocking resumes after a restart")
+      .help(keepRunningHelpText)
 
       DiagnosticsExportButton(isMenuItem: true)
 
@@ -181,6 +182,15 @@ struct MenuBarContentView: View {
           : "Quit Foqos")
     }
     .padding(.horizontal, -8)
+  }
+
+  private var keepRunningHelpText: String {
+    if loginItemController.isEnabled {
+      return controller.isSessionActive
+        ? "Can't be turned off during an active session."
+        : "Opens Foqos at login and reopens it if it's force quit. Turning this off quits Foqos."
+    }
+    return "Open Foqos at login and reopen it if it's force quit, so blocking can't be skipped"
   }
 
   private var updaterHelpText: String {

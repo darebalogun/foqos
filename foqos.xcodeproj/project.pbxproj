@@ -40,6 +40,8 @@
 		F0F100012FD0000100000001 /* FoqosMac/MacDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0F100022FD0000100000001 /* FoqosMac/MacDiagnostics.swift */; };
 		F0F100032FD0000100000001 /* FoqosMac/ProfileSyncDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0F100042FD0000100000001 /* FoqosMac/ProfileSyncDiagnostics.swift */; };
 		F0F300012FE0000100000001 /* FoqosMac/AppBlockPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0F300022FE0000100000001 /* FoqosMac/AppBlockPolicy.swift */; };
+		F0F300032FE0000100000001 /* FoqosMac/KeepRunningPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0F300042FE0000100000001 /* FoqosMac/KeepRunningPolicy.swift */; };
+		F0F300052FE0000100000001 /* com.darebalogun.foqos.mac.agent.plist in Embed Launch Agents */ = {isa = PBXBuildFile; fileRef = F0F300062FE0000100000001 /* com.darebalogun.foqos.mac.agent.plist */; };
 		F0F100052FD0000100000001 /* ActiveProfileSyncRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0A300022F80000300000001 /* ActiveProfileSyncRecord.swift */; };
 		F0F200012FD0000200000001 /* ActiveProfileSyncRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0A300022F80000300000001 /* ActiveProfileSyncRecord.swift */; };
 		F0F200022FD0000200000001 /* FilterRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0A300012F80000300000001 /* FilterRules.swift */; };
@@ -123,6 +125,17 @@
 			name = "Embed System Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F0F300072FE0000100000001 /* Embed Launch Agents */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = Contents/Library/LaunchAgents;
+			dstSubfolderSpec = 1;
+			files = (
+				F0F300052FE0000100000001 /* com.darebalogun.foqos.mac.agent.plist in Embed Launch Agents */,
+			);
+			name = "Embed Launch Agents";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -156,6 +169,8 @@
 		F0F100022FD0000100000001 /* FoqosMac/MacDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoqosMac/MacDiagnostics.swift; sourceTree = SOURCE_ROOT; };
 		F0F100042FD0000100000001 /* FoqosMac/ProfileSyncDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoqosMac/ProfileSyncDiagnostics.swift; sourceTree = SOURCE_ROOT; };
 		F0F300022FE0000100000001 /* FoqosMac/AppBlockPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoqosMac/AppBlockPolicy.swift; sourceTree = SOURCE_ROOT; };
+		F0F300042FE0000100000001 /* FoqosMac/KeepRunningPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoqosMac/KeepRunningPolicy.swift; sourceTree = SOURCE_ROOT; };
+		F0F300062FE0000100000001 /* com.darebalogun.foqos.mac.agent.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = com.darebalogun.foqos.mac.agent.plist; path = Config/LaunchAgents/com.darebalogun.foqos.mac.agent.plist; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -516,6 +531,8 @@
 				F0F100022FD0000100000001 /* FoqosMac/MacDiagnostics.swift */,
 				F0F100042FD0000100000001 /* FoqosMac/ProfileSyncDiagnostics.swift */,
 				F0F300022FE0000100000001 /* FoqosMac/AppBlockPolicy.swift */,
+				F0F300042FE0000100000001 /* FoqosMac/KeepRunningPolicy.swift */,
+				F0F300062FE0000100000001 /* com.darebalogun.foqos.mac.agent.plist */,
 			);
 			name = "Recovered References";
 			sourceTree = "<group>";
@@ -727,6 +744,7 @@
 				F0A100052F80000100000001 /* Frameworks */,
 				F0A100062F80000100000001 /* Resources */,
 				F0A200092F80000200000001 /* Embed System Extensions */,
+				F0F300072FE0000100000001 /* Embed Launch Agents */,
 			);
 			buildRules = (
 			);
@@ -1019,6 +1037,7 @@
 				F0F100012FD0000100000001 /* FoqosMac/MacDiagnostics.swift in Sources */,
 				F0F100032FD0000100000001 /* FoqosMac/ProfileSyncDiagnostics.swift in Sources */,
 				F0F300012FE0000100000001 /* FoqosMac/AppBlockPolicy.swift in Sources */,
+				F0F300032FE0000100000001 /* FoqosMac/KeepRunningPolicy.swift in Sources */,
 				F0F100052FD0000100000001 /* ActiveProfileSyncRecord.swift in Sources */,
 				F0E100022FC0000100000001 /* FilterExtensionBundleLocator.swift in Sources */,
 				F0D100022FB0000100000001 /* FilterExtensionVersionPolicy.swift in Sources */,

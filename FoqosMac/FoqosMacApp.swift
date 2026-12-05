@@ -22,23 +22,28 @@ struct FoqosMacApp: App {
     MacDiagnostics.shared.record(
       "app.launched", "Foqos Mac launched; local diagnostics are active.", fields: appFields)
     MacDiagnostics.shared.updateState("app", fields: appFields)
+    let loginItemController = LoginItemController()
+    if loginItemController.prepareAtLaunch() {
+      // The keep-running agent owns Foqos; this copy only started it.
+      MacDiagnostics.shared.flush()
+      exit(EXIT_SUCCESS)
+    }
     let filterManager = FoqosFilterManager()
     let onboardingController = FoqosOnboardingWindowController(filterManager: filterManager)
     _filterManager = StateObject(wrappedValue: filterManager)
     let appBlocker = AppBlocker()
-    let loginItemController = LoginItemController()
     _appBlocker = StateObject(wrappedValue: appBlocker)
     _appBlockingWindowController = StateObject(
       wrappedValue: AppBlockingWindowController(appBlocker: appBlocker))
     _loginItemController = StateObject(wrappedValue: loginItemController)
-    _controller = StateObject(
-      wrappedValue: FoqosMacController(filterManager: filterManager, appBlocker: appBlocker))
+    let controller = FoqosMacController(filterManager: filterManager, appBlocker: appBlocker)
+    _controller = StateObject(wrappedValue: controller)
     _onboardingController = StateObject(wrappedValue: onboardingController)
     _updaterController = StateObject(wrappedValue: FoqosUpdaterController())
     appDelegate.configure(
       filterManager: filterManager,
       onboardingController: onboardingController,
-      loginItemController: loginItemController
+      controller: controller
     )
 
     #if DEBUG
