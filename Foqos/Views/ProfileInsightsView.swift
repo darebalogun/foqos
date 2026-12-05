@@ -36,7 +36,9 @@ struct ProfileInsightsView: View {
 
     init() {
       do {
-        container = try ModelContainer(for: BlockedProfiles.self, BlockedProfileSession.self)
+        container = try ModelContainer(
+          for: BlockedProfiles.self, BlockedProfileSession.self,
+          configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
       } catch {
         fatalError("Failed to create preview container: \(error)")
       }

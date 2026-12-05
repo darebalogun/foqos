@@ -185,7 +185,7 @@ final class ProfileInsightsUtilTests: XCTestCase {
   // MARK: - Helpers
 
   private func makeContext() throws -> ModelContext {
-    let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+    let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     let container = try ModelContainer(
       for: BlockedProfileSession.self,
       BlockedProfiles.self,

@@ -58,6 +58,6 @@ final class ModelStoreCompatibilityTests: ModelRegressionTestCase {
   private func diskContainer(at url: URL) throws -> ModelContainer {
     try ModelContainer(
       for: BlockedProfileSession.self, BlockedProfiles.self,
-      configurations: ModelConfiguration(url: url))
+      configurations: ModelConfiguration(url: url, cloudKitDatabase: .none))
   }
 }

@@ -146,7 +146,7 @@ private struct HomeDashboardPreview: View {
     do {
       container = try ModelContainer(
         for: BlockedProfiles.self, BlockedProfileSession.self,
-        configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
       )
       profile = BlockedProfiles(
         name: "Deep Work",

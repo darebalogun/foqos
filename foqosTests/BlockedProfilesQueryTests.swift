@@ -12,7 +12,7 @@ final class BlockedProfilesQueryTests: XCTestCase {
   override func setUpWithError() throws {
     container = try ModelContainer(
       for: BlockedProfiles.self, BlockedProfileSession.self,
-      configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+      configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     )
     query = BlockedProfilesQuery(modelContainer: container)
   }

@@ -14,13 +14,13 @@ final class BreakSessionTests: XCTestCase {
     SharedData.flushCompletedSessionsForSchedular()
     container = try ModelContainer(
       for: BlockedProfiles.self, BlockedProfileSession.self,
-      configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+      configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     )
     manager = StrategyManager()
   }
 
   override func tearDownWithError() throws {
-    manager.stopTimer()
+    manager?.stopTimer()
     SharedData.flushActiveSession()
     SharedData.flushCompletedSessionsForSchedular()
     manager = nil
