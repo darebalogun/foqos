@@ -28,13 +28,6 @@ final class IPadShieldPolicyTests: XCTestCase {
     XCTAssertEqual(IPadShieldPolicy.action(for: record), .shield(profileId: profileId))
   }
 
-  func testGivenKVSSyncRecord_WhenMapped_ThenUsesItsStateAndProfile() {
-    let record = ActiveProfileSyncRecord(
-      profileId: profileId, profileName: nil, sessionId: nil, domains: [], domainMode: .block,
-      state: .paused, updatedAt: t0)
-    XCTAssertEqual(IPadShieldPolicy.action(for: record), .lift)
-  }
-
   func testGivenNothingAppliedYet_WhenUpdateArrives_ThenApplies() {
     XCTAssertTrue(IPadShieldPolicy.shouldApply(updatedAt: t0, lastAppliedAt: nil, now: t0))
   }

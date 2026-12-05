@@ -1,0 +1,161 @@
+import XCTest
+
+@testable import foqos
+
+final class IPadSyncReceiverTests: XCTestCase {
+  private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+  private let work = UUID(uuidString: "52990B36-727A-40CA-9427-E26434984634")!
+  private let study = UUID(uuidString: "0F6A8C1E-3B7D-4E2A-9C51-7A2D9E4B6F10")!
+  private var applier: FakeShieldApplier!
+  private var store: InMemoryReceiverStore!
+
+  override func setUp() {
+    super.setUp()
+    applier = FakeShieldApplier(configuredProfiles: [work])
+    store = InMemoryReceiverStore()
+  }
+
+  private func receiver(_ policy: IPadUnknownStatePolicy = .keepCurrent) -> IPadSyncReceiver {
+    IPadSyncReceiver(applier: applier, store: store, unknownStatePolicy: policy, now: { self.t0 })
+  }
+
+  private func record(_ state: ActiveProfileSyncRecord.State, profile: UUID? = nil, seq: Int64)
+    -> ActiveSessionCloudRecord
+  {
+    ActiveSessionCloudRecord(
+      profileId: profile, state: state, sessionId: profile == nil ? nil : "s", updatedAt: t0,
+      sequence: seq)
+  }
+
+  func testGivenActiveRecord_WhenReceived_ThenShieldsAndRemembersIt() {
+    let outcome = receiver().receive(record(.active, profile: work, seq: 1))
+
+    XCTAssertEqual(outcome, .shielded(work))
+    XCTAssertEqual(applier.calls, [.shield(work)])
+    XCTAssertEqual(
+      store.state,
+      IPadSyncReceiverState(
+        lastApplied: IPadSyncMarker(sequence: 1, updatedAt: t0), shieldedProfileId: work))
+  }
+
+  func testGivenShielded_WhenInactiveOrBreakOrPausedArrives_ThenLifts() {
+    for (index, state) in [ActiveProfileSyncRecord.State.inactive, .breakActive, .paused]
+      .enumerated()
+    {
+      let base = Int64(index * 2)
+      let sut = receiver()
+      sut.receive(record(.active, profile: work, seq: base + 1))
+      applier.calls = []
+
+      XCTAssertEqual(sut.receive(record(state, profile: work, seq: base + 2)), .lifted, "\(state)")
+      XCTAssertEqual(applier.calls, [.lift], "\(state)")
+      XCTAssertNil(store.state?.shieldedProfileId, "\(state)")
+    }
+  }
+
+  func testGivenSameUpdateTwice_WhenReceived_ThenSecondIsSkipped() {
+    let sut = receiver()
+    sut.receive(record(.active, profile: work, seq: 1))
+    applier.calls = []
+
+    XCTAssertEqual(sut.receive(record(.active, profile: work, seq: 1)), .skippedStale)
+    XCTAssertEqual(applier.calls, [])
+  }
+
+  func testGivenStaleUpdate_WhenForced_ThenAppliedAnyway() {
+    let sut = receiver()
+    sut.receive(record(.active, profile: work, seq: 5))
+
+    XCTAssertEqual(
+      sut.receive(record(.active, profile: work, seq: 5), force: true), .shielded(work))
+  }
+
+  func testGivenProfileWithoutLocalSelection_WhenActiveArrives_ThenLiftsAndReportsIt() {
+    let sut = receiver()
+    sut.receive(record(.active, profile: work, seq: 1))
+    applier.calls = []
+
+    XCTAssertEqual(sut.receive(record(.active, profile: study, seq: 2)), .missingSelection(study))
+    XCTAssertEqual(applier.calls, [.shield(study), .lift])
+    XCTAssertNil(store.state?.shieldedProfileId)
+  }
+
+  func testGivenStateRestoredFromStore_WhenOlderUpdateArrives_ThenSkipped() {
+    store.state = IPadSyncReceiverState(
+      lastApplied: IPadSyncMarker(sequence: 10, updatedAt: t0), shieldedProfileId: work)
+
+    XCTAssertEqual(receiver().receive(record(.inactive, seq: 9)), .skippedStale)
+  }
+
+  func testGivenKeepCurrentPolicy_WhenUndecodableUpdateArrives_ThenNothingChanges() {
+    let sut = receiver(.keepCurrent)
+    sut.receive(record(.active, profile: work, seq: 1))
+    applier.calls = []
+
+    XCTAssertEqual(sut.receiveUndecodable(), .unchanged)
+    XCTAssertEqual(applier.calls, [])
+  }
+
+  func testGivenFailOpenPolicy_WhenUndecodableUpdateArrives_ThenLifts() {
+    let sut = receiver(.lift)
+    sut.receive(record(.active, profile: work, seq: 1))
+    applier.calls = []
+
+    XCTAssertEqual(sut.receiveUndecodable(), .lifted)
+    XCTAssertEqual(applier.calls, [.lift])
+    XCTAssertNil(store.state?.shieldedProfileId)
+  }
+
+  func testGivenFailClosedPolicy_WhenUndecodableUpdateArrives_ThenReappliesLastShield() {
+    let sut = receiver(.shieldLastProfile)
+    sut.receive(record(.active, profile: work, seq: 1))
+    applier.calls = []
+
+    XCTAssertEqual(sut.receiveUndecodable(), .shielded(work))
+    XCTAssertEqual(applier.calls, [.shield(work)])
+  }
+
+  func testGivenFailClosedPolicyWithNothingShielded_WhenUndecodableArrives_ThenUnchanged() {
+    XCTAssertEqual(receiver(.shieldLastProfile).receiveUndecodable(), .unchanged)
+    XCTAssertEqual(applier.calls, [])
+  }
+
+  func testGivenUserDefaultsStore_WhenSavedAndLoaded_ThenStateRoundTrips() {
+    let suite = "IPadSyncReceiverTests"
+    UserDefaults().removePersistentDomain(forName: suite)
+    defer { UserDefaults().removePersistentDomain(forName: suite) }
+    let defaults = UserDefaults(suiteName: suite)!
+    let state = IPadSyncReceiverState(
+      lastApplied: IPadSyncMarker(sequence: 3, updatedAt: t0), shieldedProfileId: work)
+
+    XCTAssertNil(UserDefaultsIPadSyncReceiverStore(defaults: defaults).load())
+    UserDefaultsIPadSyncReceiverStore(defaults: defaults).save(state)
+
+    XCTAssertEqual(UserDefaultsIPadSyncReceiverStore(defaults: defaults).load(), state)
+  }
+}
+
+private final class FakeShieldApplier: IPadShieldApplying {
+  enum Call: Equatable {
+    case shield(UUID)
+    case lift
+  }
+
+  let configuredProfiles: Set<UUID>
+  var calls: [Call] = []
+
+  init(configuredProfiles: Set<UUID>) { self.configuredProfiles = configuredProfiles }
+
+  func shield(profileId: UUID) -> Bool {
+    calls.append(.shield(profileId))
+    return configuredProfiles.contains(profileId)
+  }
+
+  func lift() { calls.append(.lift) }
+}
+
+private final class InMemoryReceiverStore: IPadSyncReceiverStore {
+  var state: IPadSyncReceiverState?
+  func load() -> IPadSyncReceiverState? { state }
+  func save(_ state: IPadSyncReceiverState) { self.state = state }
+}

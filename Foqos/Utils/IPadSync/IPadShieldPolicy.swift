@@ -29,10 +29,6 @@ enum IPadShieldPolicy {
     action(for: record.state, profileId: record.profileId)
   }
 
-  static func action(for record: ActiveProfileSyncRecord) -> IPadShieldAction {
-    action(for: record.state, profileId: record.profileId)
-  }
-
   /// How far ahead of this device's clock a stored timestamp may be before it is treated as skew.
   static let futureTolerance: TimeInterval = 5 * 60
 

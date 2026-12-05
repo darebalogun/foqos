@@ -1,0 +1,122 @@
+import Foundation
+
+/// Applies or lifts the iPad's shield. Implemented over ManagedSettings in the app and by fakes in
+/// tests. `shield` returns false when the iPad has no local app selection for the profile.
+protocol IPadShieldApplying {
+  func shield(profileId: UUID) -> Bool
+  func lift()
+}
+
+protocol IPadSyncReceiverStore {
+  func load() -> IPadSyncReceiverState?
+  func save(_ state: IPadSyncReceiverState)
+}
+
+struct IPadSyncReceiverState: Codable, Equatable {
+  let lastApplied: IPadSyncMarker
+  let shieldedProfileId: UUID?
+}
+
+/// What to do with an update the iPad can't understand (for example a state added by a newer
+/// iPhone build). Configurable until fail closed vs fail open is decided.
+enum IPadUnknownStatePolicy: String, Codable {
+  /// Leave the shield as it is.
+  case keepCurrent
+  /// Fail open: lift the shield.
+  case lift
+  /// Fail closed: re-apply the last shielded profile, if any.
+  case shieldLastProfile
+}
+
+/// The iPad's receive path, independent of how it was woken (silent push, notification extension,
+/// launch, foreground). It only reacts to the iPhone's CloudKit record: it never publishes and never
+/// ends a session. KVS changes should trigger a CloudKit fetch rather than be applied directly,
+/// because the KVS record is gated on Mac sync and would read as inactive for iPad-only profiles.
+final class IPadSyncReceiver {
+  enum Outcome: Equatable {
+    case shielded(UUID)
+    case lifted
+    case missingSelection(UUID)
+    case skippedStale
+    case unchanged
+  }
+
+  private let applier: IPadShieldApplying
+  private let store: IPadSyncReceiverStore
+  private let unknownStatePolicy: IPadUnknownStatePolicy
+  private let now: () -> Date
+
+  init(
+    applier: IPadShieldApplying,
+    store: IPadSyncReceiverStore,
+    unknownStatePolicy: IPadUnknownStatePolicy = .keepCurrent,
+    now: @escaping () -> Date = Date.init
+  ) {
+    self.applier = applier
+    self.store = store
+    self.unknownStatePolicy = unknownStatePolicy
+    self.now = now
+  }
+
+  /// `force` re-applies even a stale or duplicate update, for example after the user picks apps
+  /// for a profile on the iPad.
+  @discardableResult
+  func receive(_ record: ActiveSessionCloudRecord, force: Bool = false) -> Outcome {
+    let last = store.load()
+    guard force || IPadShieldPolicy.shouldApply(record.marker, after: last?.lastApplied, now: now())
+    else { return .skippedStale }
+
+    switch IPadShieldPolicy.action(for: record) {
+    case .shield(let profileId):
+      if applier.shield(profileId: profileId) {
+        store.save(IPadSyncReceiverState(lastApplied: record.marker, shieldedProfileId: profileId))
+        return .shielded(profileId)
+      }
+      applier.lift()
+      store.save(IPadSyncReceiverState(lastApplied: record.marker, shieldedProfileId: nil))
+      return .missingSelection(profileId)
+    case .lift:
+      applier.lift()
+      store.save(IPadSyncReceiverState(lastApplied: record.marker, shieldedProfileId: nil))
+      return .lifted
+    }
+  }
+
+  /// For a fetched record that failed to decode. Ordering can't be checked, so the configured
+  /// policy decides; the last applied marker is kept.
+  @discardableResult
+  func receiveUndecodable() -> Outcome {
+    let last = store.load()
+    switch unknownStatePolicy {
+    case .keepCurrent:
+      return .unchanged
+    case .lift:
+      applier.lift()
+      if let last {
+        store.save(IPadSyncReceiverState(lastApplied: last.lastApplied, shieldedProfileId: nil))
+      }
+      return .lifted
+    case .shieldLastProfile:
+      guard let profileId = last?.shieldedProfileId, applier.shield(profileId: profileId) else {
+        return .unchanged
+      }
+      return .shielded(profileId)
+    }
+  }
+}
+
+struct UserDefaultsIPadSyncReceiverStore: IPadSyncReceiverStore {
+  static let storeKey = "ipadSync.receiverState"
+
+  let defaults: UserDefaults
+
+  func load() -> IPadSyncReceiverState? {
+    guard let data = defaults.data(forKey: Self.storeKey) else { return nil }
+    return try? JSONDecoder().decode(IPadSyncReceiverState.self, from: data)
+  }
+
+  func save(_ state: IPadSyncReceiverState) {
+    guard let data = try? JSONEncoder().encode(state) else { return }
+    defaults.set(data, forKey: Self.storeKey)
+  }
+}
