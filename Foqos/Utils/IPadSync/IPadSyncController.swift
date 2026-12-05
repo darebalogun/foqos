@@ -61,6 +61,11 @@ final class IPadSyncController: ObservableObject {
           await controller.sync(.foreground)
         }
       })
+    observers.append(
+      center.addObserver(
+        forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+      ) { _ in IPadSyncRefresh.schedule() })
+    IPadSyncRefresh.schedule()
     NSUbiquitousKeyValueStore.default.synchronize()
     reloadCatalog()
 

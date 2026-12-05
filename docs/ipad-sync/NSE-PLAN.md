@@ -106,3 +106,13 @@ The iPad's reader is now `ActiveSessionChangeReader`, used by both the app and t
 - The database token only advances after the zone has been read.
 
 The iPhone publisher is unchanged.
+
+## Safety net for rate-limited pushes (2026-12-05)
+The device check showed change tokens don't lift the cut-off. CloudKit allows about five visible pushes per
+burst, then sends nothing for roughly 13–19 minutes. The tokens stay, and missed pushes get corrected by
+re-checking:
+- At launch and every time the app comes to the foreground (already in place).
+- With a `BGAppRefreshTask` `com.darebalogun.foqos.ipadSyncRefresh`, registered on iPad only. It's scheduled
+  at launch, on entering the background and after each run, with the earliest start 15 minutes later. iOS
+  decides the real timing, and it doesn't run for an app the user force-quit. The task runs
+  `IPadSyncController.sync(.backgroundRefresh)`.

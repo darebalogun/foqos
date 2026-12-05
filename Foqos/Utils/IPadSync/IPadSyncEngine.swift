@@ -24,6 +24,7 @@ actor IPadSyncEngine {
     case push
     case notificationExtension
     case selectionChanged
+    case backgroundRefresh
   }
 
   enum Result: Equatable {
