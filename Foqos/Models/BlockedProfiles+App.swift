@@ -290,7 +290,7 @@ extension BlockedProfiles {
   }
 
   static func getProfileDeepLink(_ profile: BlockedProfiles) -> String {
-    return "https://foqos.app/profile/" + profile.id.uuidString
+    return FoqosLinks.profileLink(for: profile.id)
   }
 
   static func getSnapshot(for profile: BlockedProfiles) -> SharedData.ProfileSnapshot {

@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["JH36N76BX8.com.darebalogun.foqos"],
+        "components": [
+          { "/": "/profile/*", "comment": "NFC tag / QR code: start or stop the session for a profile" },
+          { "/": "/navigate/*", "comment": "Open the start picker for a profile" }
+        ]
+      }
+    ]
+  }
+}

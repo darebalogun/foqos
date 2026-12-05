@@ -89,11 +89,8 @@ extension NFCScannerUtil: NFCTagReaderSessionDelegate {
   private func updateWithNDEFMessageURL(_ message: NFCNDEFMessage) -> String? {
     let urls: [URLComponents] = message.records.compactMap {
       (payload: NFCNDEFPayload) -> URLComponents? in
-      if let url = payload.wellKnownTypeURIPayload() {
-        let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
-        if components?.host == "foqos.app" && components?.scheme == "https" {
-          return components
-        }
+      if let url = payload.wellKnownTypeURIPayload(), FoqosLinks.isTagURL(url) {
+        return URLComponents(url: url, resolvingAgainstBaseURL: false)
       }
       return nil
     }
