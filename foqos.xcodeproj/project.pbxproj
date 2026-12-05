@@ -335,6 +335,7 @@
 		9E5E4DD12F7C155D0028E76A /* Exceptions for "Foqos" folder in "FoqosNotificationService" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Utils/IPadSync/ActiveSessionChangeReader.swift,
 				Utils/IPadSync/ActiveSessionCloudDatabase.swift,
 				Utils/IPadSync/ActiveSessionCloudRecord.swift,
 				Utils/IPadSync/IPadProfileSelectionStore.swift,

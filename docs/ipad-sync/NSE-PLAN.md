@@ -87,3 +87,22 @@ worst repeats an apply. No locking is planned.
 - While the app is open, `willPresent` also runs a sync so the screen shows what the extension applied.
   The controller now reads the shield state back from the shared store after every sync.
 - `IPadSyncEngine.liveReceiver()` builds the engine over the iPad's own picks for both the app and the extension.
+
+## Change-token fetch (2026-12-05, after the device trials)
+Device trials: each push that arrived worked (about 1 s, even force-quit), but database-subscription pushes
+stopped after a few (2/10 force-quit, 5/10 backgrounded 10+ min). The likely cause is that the iPad read
+record `active` directly instead of consuming changes, so CloudKit throttled further pushes.
+
+The iPad's reader is now `ActiveSessionChangeReader`, used by both the app and the extension through
+`IPadSyncEngine.live`. It works like this:
+- It runs `databaseChanges(since:)` with the saved database token. Then it runs
+  `recordZoneChanges(inZoneWith:since:)` for `FoqosSync`, but only when the database reports that zone
+  changed, or when there's no zone token yet. Both follow `moreComing` to the end.
+- It saves the tokens and the last `active` record (archived) in the app group, under
+  `ipadSync.changes.databaseToken`, `ipadSync.changes.zoneToken` and `ipadSync.changes.activeSessionRecord`.
+  When nothing changed, it returns the saved record, so the engine behaves as before.
+- An expired token is cleared and the fetch is retried from scratch. A deleted zone, or a zone that doesn't
+  exist yet, clears the zone token and the saved record.
+- The database token only advances after the zone has been read.
+
+The iPhone publisher is unchanged.

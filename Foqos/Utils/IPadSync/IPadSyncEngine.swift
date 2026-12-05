@@ -70,8 +70,9 @@ actor IPadSyncEngine {
 }
 
 extension IPadSyncEngine {
-  /// Live composition for the iPad app (and later an NSE): CloudKit reader, ManagedSettings
-  /// applier and receiver state in the app group so every host shares it.
+  /// Live composition for the iPad app and the notification extension: change-token CloudKit
+  /// reader, ManagedSettings applier, and tokens plus receiver state in the app group so every
+  /// host shares them.
   /// The iPad's live engine over its own app picks. Shared by the app and the notification
   /// service extension so both apply the same way.
   static func liveReceiver() -> IPadSyncEngine? {
@@ -88,6 +89,9 @@ extension IPadSyncEngine {
       applier: ManagedSettingsIPadShieldApplier(selection: selection),
       store: UserDefaultsIPadSyncReceiverStore(defaults: defaults),
       unknownStatePolicy: unknownStatePolicy)
-    return IPadSyncEngine(reader: LiveActiveSessionCloudDatabase(), receiver: receiver)
+    let reader = ActiveSessionChangeReader(
+      fetcher: LiveActiveSessionChangeFetcher(),
+      store: UserDefaultsActiveSessionChangeStore(defaults: defaults))
+    return IPadSyncEngine(reader: reader, receiver: receiver)
   }
 }
