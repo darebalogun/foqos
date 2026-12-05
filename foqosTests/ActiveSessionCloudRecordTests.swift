@@ -38,6 +38,12 @@ final class ActiveSessionCloudRecordTests: XCTestCase {
 
     XCTAssertEqual(
       Set(record.allKeys()), ["profileId", "state", "sessionId", "updatedAt", "schemaVersion"])
+    let sequenced = ActiveSessionCloudRecord(
+      profileId: profileId, state: .active, sessionId: "s", updatedAt: updatedAt, sequence: 5
+    ).makeRecord()
+    XCTAssertEqual(
+      Set(sequenced.allKeys()),
+      ["profileId", "state", "sessionId", "updatedAt", "schemaVersion", "sequence"])
   }
 
   func testGivenEveryState_WhenRoundTripped_ThenValueIsUnchanged() throws {
@@ -192,5 +198,41 @@ final class ActiveSessionCloudRecordTests: XCTestCase {
 
     XCTAssertTrue(value.applyIfNewer(to: server))
     XCTAssertEqual(try ActiveSessionCloudRecord(record: server), value)
+  }
+
+  func testGivenSequence_WhenRoundTripped_ThenSequenceIsKept() throws {
+    let value = ActiveSessionCloudRecord(
+      profileId: profileId, state: .active, sessionId: "s", updatedAt: updatedAt,
+      sequence: 1_800_000_000_123)
+    let record = value.makeRecord()
+
+    XCTAssertEqual(record["sequence"] as? Int64, 1_800_000_000_123)
+    XCTAssertEqual(try ActiveSessionCloudRecord(record: record), value)
+  }
+
+  func testGivenSpikeRecordWithoutSequence_WhenDecoded_ThenSequenceIsNil() throws {
+    let record = ActiveSessionCloudRecord(
+      profileId: profileId, state: .active, sessionId: "s", updatedAt: updatedAt
+    ).makeRecord()
+    XCTAssertNil(try ActiveSessionCloudRecord(record: record).sequence)
+  }
+
+  func testGivenServerWithHigherSequenceButOlderClock_WhenApplyingIfNewer_ThenServerIsLeftAlone()
+    throws
+  {
+    let server = ActiveSessionCloudRecord(
+      profileId: profileId, state: .active, sessionId: "s", updatedAt: updatedAt, sequence: 20
+    ).makeRecord()
+    let lowerSequence = ActiveSessionCloudRecord(
+      profileId: nil, state: .inactive, sessionId: nil, updatedAt: updatedAt.addingTimeInterval(60),
+      sequence: 19)
+
+    XCTAssertFalse(lowerSequence.applyIfNewer(to: server))
+  }
+
+  func testGivenRecord_WhenAskedForMarker_ThenCarriesSequenceAndTimestamp() {
+    let value = ActiveSessionCloudRecord(
+      profileId: nil, state: .inactive, sessionId: nil, updatedAt: updatedAt, sequence: 3)
+    XCTAssertEqual(value.marker, IPadSyncMarker(sequence: 3, updatedAt: updatedAt))
   }
 }

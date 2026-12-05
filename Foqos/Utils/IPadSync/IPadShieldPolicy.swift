@@ -1,5 +1,11 @@
 import Foundation
 
+/// Ordering identity of a delivered update: the publisher's sequence when present, else its clock.
+struct IPadSyncMarker: Codable, Equatable {
+  let sequence: Int64?
+  let updatedAt: Date
+}
+
 enum IPadShieldAction: Equatable {
   case shield(profileId: UUID)
   case lift
@@ -39,6 +45,20 @@ enum IPadShieldPolicy {
     guard let lastAppliedAt else { return true }
     if lastAppliedAt.timeIntervalSince(now) > futureTolerance { return true }
     return milliseconds(updatedAt) > milliseconds(lastAppliedAt)
+  }
+
+  /// Orders by sequence when both updates carry one (immune to iPhone clock changes); otherwise
+  /// falls back to the timestamp rule above.
+  static func shouldApply(
+    _ incoming: IPadSyncMarker, after last: IPadSyncMarker?, now: Date = Date()
+  )
+    -> Bool
+  {
+    guard let last else { return true }
+    if let incomingSequence = incoming.sequence, let lastSequence = last.sequence {
+      return incomingSequence > lastSequence
+    }
+    return shouldApply(updatedAt: incoming.updatedAt, lastAppliedAt: last.updatedAt, now: now)
   }
 
   private static func milliseconds(_ date: Date) -> Int64 {

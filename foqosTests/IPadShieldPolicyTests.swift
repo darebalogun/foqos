@@ -76,4 +76,37 @@ final class IPadShieldPolicyTests: XCTestCase {
       IPadShieldPolicy.shouldApply(
         updatedAt: t0.addingTimeInterval(-1), lastAppliedAt: slightlyAhead, now: t0))
   }
+
+  func testGivenBothSequenced_WhenHigherSequenceHasOlderClock_ThenSequenceWins() {
+    let last = IPadSyncMarker(sequence: 10, updatedAt: t0)
+    XCTAssertTrue(
+      IPadShieldPolicy.shouldApply(
+        IPadSyncMarker(sequence: 11, updatedAt: t0.addingTimeInterval(-600)), after: last, now: t0))
+  }
+
+  func testGivenBothSequenced_WhenSameOrLowerSequence_ThenSkipped() {
+    let last = IPadSyncMarker(sequence: 10, updatedAt: t0)
+    for sequence: Int64 in [9, 10] {
+      XCTAssertFalse(
+        IPadShieldPolicy.shouldApply(
+          IPadSyncMarker(sequence: sequence, updatedAt: t0.addingTimeInterval(60)), after: last,
+          now: t0),
+        "\(sequence)")
+    }
+  }
+
+  func testGivenUnsequencedUpdate_WhenComparedWithSequencedLast_ThenFallsBackToTimestamps() {
+    let last = IPadSyncMarker(sequence: 10, updatedAt: t0)
+    XCTAssertTrue(
+      IPadShieldPolicy.shouldApply(
+        IPadSyncMarker(sequence: nil, updatedAt: t0.addingTimeInterval(1)), after: last, now: t0))
+    XCTAssertFalse(
+      IPadShieldPolicy.shouldApply(
+        IPadSyncMarker(sequence: nil, updatedAt: t0), after: last, now: t0))
+  }
+
+  func testGivenNoLastMarker_WhenChecked_ThenApplies() {
+    XCTAssertTrue(
+      IPadShieldPolicy.shouldApply(IPadSyncMarker(sequence: 1, updatedAt: t0), after: nil, now: t0))
+  }
 }

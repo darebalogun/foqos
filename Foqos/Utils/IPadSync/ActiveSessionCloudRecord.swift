@@ -18,6 +18,7 @@ struct ActiveSessionCloudRecord: Equatable {
     static let sessionId = "sessionId"
     static let updatedAt = "updatedAt"
     static let schemaVersion = "schemaVersion"
+    static let sequence = "sequence"
   }
 
   static let recordType = "ActiveSession"
@@ -31,12 +32,15 @@ struct ActiveSessionCloudRecord: Equatable {
   let sessionId: String?
   let updatedAt: Date
   let schemaVersion: Int
+  /// Nil on records written before the counter existed (spike builds).
+  let sequence: Int64?
 
   init(
     profileId: UUID?,
     state: ActiveProfileSyncRecord.State,
     sessionId: String?,
     updatedAt: Date,
+    sequence: Int64? = nil,
     schemaVersion: Int = ActiveSessionCloudRecord.currentSchemaVersion
   ) {
     self.profileId = profileId
@@ -44,6 +48,7 @@ struct ActiveSessionCloudRecord: Equatable {
     self.sessionId = sessionId
     self.updatedAt = updatedAt
     self.schemaVersion = schemaVersion
+    self.sequence = sequence
   }
 
   init(record: CKRecord) throws {
@@ -73,6 +78,7 @@ struct ActiveSessionCloudRecord: Equatable {
       state: state,
       sessionId: record[Field.sessionId] as? String,
       updatedAt: updatedAt,
+      sequence: (record[Field.sequence] as? NSNumber)?.int64Value,
       schemaVersion: record[Field.schemaVersion] as? Int ?? 1
     )
   }
@@ -80,6 +86,8 @@ struct ActiveSessionCloudRecord: Equatable {
   /// For the first save only. The record name is fixed, so a fresh `CKRecord` has no change tag and
   /// a later save of one fails with `serverRecordChanged`. After that, fetch the server record (or
   /// take it from the error) and use `applyIfNewer(to:)`.
+  var marker: IPadSyncMarker { IPadSyncMarker(sequence: sequence, updatedAt: updatedAt) }
+
   func makeRecord() -> CKRecord {
     let record = CKRecord(recordType: Self.recordType, recordID: Self.recordID)
     apply(to: record)
@@ -94,6 +102,7 @@ struct ActiveSessionCloudRecord: Equatable {
     record[Field.sessionId] = sessionId
     record[Field.updatedAt] = updatedAt
     record[Field.schemaVersion] = schemaVersion
+    record[Field.sequence] = sequence.map { NSNumber(value: $0) }
   }
 
   /// Fetch-modify-save step. The app and the DeviceActivityMonitor extension both write this record,
@@ -103,8 +112,7 @@ struct ActiveSessionCloudRecord: Equatable {
   @discardableResult
   func applyIfNewer(to record: CKRecord) -> Bool {
     if let server = try? Self(record: record),
-      !IPadShieldPolicy.shouldApply(
-        updatedAt: updatedAt, lastAppliedAt: server.updatedAt, now: updatedAt)
+      !IPadShieldPolicy.shouldApply(marker, after: server.marker, now: updatedAt)
     {
       return false
     }
