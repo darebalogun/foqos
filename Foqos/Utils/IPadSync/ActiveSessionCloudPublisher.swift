@@ -3,32 +3,18 @@ import Foundation
 import OSLog
 import UIKit
 
-/// The private-database operations the publisher needs, so the save logic can be tested without
-/// CloudKit. Implementations throw `ActiveSessionCloudPublisher.SaveError` for the cases it handles.
-protocol ActiveSessionCloudDatabase: Sendable {
-  /// Returns nil when the record doesn't exist yet.
-  func fetchActiveSession() async throws -> CKRecord?
-  func save(_ record: CKRecord) async throws
-  func createZone() async throws
-}
-
 /// iPhone side of iPad sync: writes the `ActiveSession` record next to the KVS write so a
 /// `CKDatabaseSubscription` can wake the iPad. Gated on profiles with iPad sync, never runs on the
 /// iPad, and carries identity and state only.
 enum ActiveSessionCloudPublisher {
-  enum SaveError: Error, Equatable {
-    case conflict(server: CKRecord)
-    case zoneMissing
-    case recordMissing
-    case gaveUp
-  }
+  typealias SaveError = ActiveSessionCloudError
 
   enum Outcome: Equatable {
     case saved
     case skippedStale
   }
 
-  static let containerIdentifier = "iCloud.com.darebalogun.foqos"
+  static let containerIdentifier = ActiveSessionCloudError.containerIdentifier
   static let maxSaveAttempts = 3
 
   private static let log = Logger(
@@ -47,7 +33,7 @@ enum ActiveSessionCloudPublisher {
       shouldPublish(
         isReceiverDevice: UIDevice.current.userInterfaceIdiom == .pad,
         profiles: Array(SharedData.profileSnapshots.values)),
-      let defaults = ActiveSessionSequence.sharedDefaults
+      let defaults = IPadSyncDefaults.shared
     else { return }
 
     let value = record(
@@ -134,48 +120,7 @@ enum ActiveSessionCloudPublisher {
   }
 
   static func classify(_ error: Error) -> SaveError? {
-    guard let error = error as? CKError else { return nil }
-    switch error.code {
-    case .serverRecordChanged:
-      guard let server = error.serverRecord else { return nil }
-      return .conflict(server: server)
-    case .zoneNotFound, .userDeletedZone:
-      return .zoneMissing
-    case .unknownItem:
-      return .recordMissing
-    default:
-      return nil
-    }
-  }
-}
-
-struct LiveActiveSessionCloudDatabase: ActiveSessionCloudDatabase {
-  private var database: CKDatabase {
-    CKContainer(identifier: ActiveSessionCloudPublisher.containerIdentifier).privateCloudDatabase
+    ActiveSessionCloudError.classify(error)
   }
 
-  func fetchActiveSession() async throws -> CKRecord? {
-    do {
-      return try await database.record(for: ActiveSessionCloudRecord.recordID)
-    } catch {
-      switch ActiveSessionCloudPublisher.classify(error) {
-      case .recordMissing: return nil
-      case .some(let mapped): throw mapped
-      case .none: throw error
-      }
-    }
-  }
-
-  func save(_ record: CKRecord) async throws {
-    do {
-      _ = try await database.save(record)
-    } catch {
-      throw ActiveSessionCloudPublisher.classify(error) ?? error
-    }
-  }
-
-  func createZone() async throws {
-    _ = try await database.modifyRecordZones(
-      saving: [CKRecordZone(zoneID: ActiveSessionCloudRecord.zoneID)], deleting: [])
-  }
 }

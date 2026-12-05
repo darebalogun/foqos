@@ -7,7 +7,7 @@ import OSLog
 /// protocol so the receiver can't save anything.
 protocol ActiveSessionCloudReading: Sendable {
   /// Returns nil when the record doesn't exist yet. Throws
-  /// `ActiveSessionCloudPublisher.SaveError.zoneMissing` when the iPhone hasn't created the zone.
+  /// `ActiveSessionCloudError.zoneMissing` when the iPhone hasn't created the zone.
   func fetchActiveSession() async throws -> CKRecord?
 }
 
@@ -55,7 +55,7 @@ actor IPadSyncEngine {
       } else {
         result = .noRecord
       }
-    } catch ActiveSessionCloudPublisher.SaveError.zoneMissing {
+    } catch ActiveSessionCloudError.zoneMissing {
       result = .noRecord
     } catch {
       Self.log.error("iPad sync fetch failed: \(String(describing: error), privacy: .public)")
@@ -71,11 +71,18 @@ actor IPadSyncEngine {
 extension IPadSyncEngine {
   /// Live composition for the iPad app (and later an NSE): CloudKit reader, ManagedSettings
   /// applier and receiver state in the app group so every host shares it.
+  /// The iPad's live engine over its own app picks. Shared by the app and the notification
+  /// service extension so both apply the same way.
+  static func liveReceiver() -> IPadSyncEngine? {
+    guard let selections = IPadProfileSelectionStore.shared else { return nil }
+    return live(selection: { selections.selection(for: $0) })
+  }
+
   static func live(
     selection: @escaping (UUID) -> FamilyActivitySelection?,
     unknownStatePolicy: IPadUnknownStatePolicy = .keepCurrent
   ) -> IPadSyncEngine? {
-    guard let defaults = ActiveSessionSequence.sharedDefaults else { return nil }
+    guard let defaults = IPadSyncDefaults.shared else { return nil }
     let receiver = IPadSyncReceiver(
       applier: ManagedSettingsIPadShieldApplier(selection: selection),
       store: UserDefaultsIPadSyncReceiverStore(defaults: defaults),

@@ -7,10 +7,6 @@ import Foundation
 enum ActiveSessionSequence {
   static let storeKey = "ipadSync.activeSessionSequence"
 
-  static var sharedDefaults: UserDefaults? {
-    UserDefaults(suiteName: "group.com.darebalogun.foqos")
-  }
-
   static func next(defaults: UserDefaults, now: Date = Date()) -> Int64 {
     let last = (defaults.object(forKey: storeKey) as? NSNumber)?.int64Value ?? 0
     let nowMilliseconds = Int64((now.timeIntervalSince1970 * 1000).rounded(.down))

@@ -2,6 +2,7 @@ import CloudKit
 import FamilyControls
 import OSLog
 import UIKit
+import UserNotifications
 
 /// iPad app glue: subscribes to CloudKit pushes, runs the sync engine on launch, foreground, KVS
 /// change and silent push, and backs the receiver screen. Does nothing on iPhone.
@@ -15,6 +16,7 @@ final class IPadSyncController: ObservableObject {
   @Published private(set) var shieldedProfileId: UUID?
   @Published private(set) var lastResult: IPadSyncEngine.Result?
   @Published private(set) var lastSyncedAt: Date?
+  @Published private(set) var notificationAccess: IPadNotificationAccess?
 
   private var engine: IPadSyncEngine?
   private var observers: [NSObjectProtocol] = []
@@ -27,14 +29,15 @@ final class IPadSyncController: ObservableObject {
       IPadProfileCatalogPublisher.publishCurrent()
       return
     }
-    guard engine == nil, let selections else { return }
-    engine = IPadSyncEngine.live(selection: { selections.selection(for: $0) })
-    shieldedProfileId =
-      ActiveSessionSequence.sharedDefaults
-      .map(UserDefaultsIPadSyncReceiverStore.init(defaults:))?.load()?.shieldedProfileId
+    guard engine == nil else { return }
+    engine = IPadSyncEngine.liveReceiver()
+    reloadShieldState()
 
     application.registerForRemoteNotifications()
-    Task { await saveSubscription() }
+    Task {
+      await saveSubscription()
+      await requestNotificationsIfNeeded()
+    }
 
     let center = NotificationCenter.default
     observers.append(
@@ -51,12 +54,24 @@ final class IPadSyncController: ObservableObject {
       center.addObserver(
         forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
       ) { _ in
-        Task { @MainActor in await IPadSyncController.shared.sync(.foreground) }
+        Task { @MainActor in
+          let controller = IPadSyncController.shared
+          controller.clearDeliveredSyncNotifications()
+          await controller.refreshNotificationAccess()
+          await controller.sync(.foreground)
+        }
       })
     NSUbiquitousKeyValueStore.default.synchronize()
     reloadCatalog()
 
     Task { await sync(.launch) }
+  }
+
+  /// Visible pushes are handled by the notification extension. While the app is open this also
+  /// syncs, so the screen reflects what the extension applied.
+  func handleForegroundNotification(userInfo: [AnyHashable: Any]) {
+    guard engine != nil, IPadSyncPush.isActiveSessionPush(userInfo) else { return }
+    Task { await sync(.push) }
   }
 
   func handlePush(userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
@@ -70,12 +85,16 @@ final class IPadSyncController: ObservableObject {
     let result = await engine.sync(trigger, force: force)
     lastResult = result
     lastSyncedAt = Date()
-    switch result {
-    case .applied(.shielded(let profileId)): shieldedProfileId = profileId
-    case .applied(.lifted), .applied(.missingSelection): shieldedProfileId = nil
-    default: break
-    }
+    // Read back from the shared store: the notification extension may have changed the shield
+    // while the app was suspended, and then this sync reports "unchanged".
+    reloadShieldState()
     return result
+  }
+
+  private func reloadShieldState() {
+    shieldedProfileId =
+      IPadSyncDefaults.shared
+      .map(UserDefaultsIPadSyncReceiverStore.init(defaults:))?.load()?.shieldedProfileId
   }
 
   func selection(for profileId: UUID) -> FamilyActivitySelection {
@@ -93,9 +112,39 @@ final class IPadSyncController: ObservableObject {
       .flatMap(IPadProfileCatalog.decode)
   }
 
+  // MARK: - Notifications
+
+  /// Asks outright (not provisionally) the first time: the sync pushes are what wake the iPad
+  /// while Foqos is closed.
+  func requestNotificationsIfNeeded() async {
+    let center = UNUserNotificationCenter.current()
+    if IPadNotificationAccess(await center.notificationSettings().authorizationStatus) == .notAsked
+    {
+      _ = try? await center.requestAuthorization(options: [.alert])
+    }
+    await refreshNotificationAccess()
+  }
+
+  func refreshNotificationAccess() async {
+    notificationAccess = IPadNotificationAccess(
+      await UNUserNotificationCenter.current().notificationSettings().authorizationStatus)
+  }
+
+  func clearDeliveredSyncNotifications() {
+    let center = UNUserNotificationCenter.current()
+    center.getDeliveredNotifications { delivered in
+      let identifiers = IPadSyncNotificationContent.identifiersToClear(
+        delivered.map {
+          (identifier: $0.request.identifier, threadIdentifier: $0.request.content.threadIdentifier)
+        })
+      guard !identifiers.isEmpty else { return }
+      center.removeDeliveredNotifications(withIdentifiers: identifiers)
+    }
+  }
+
   private func saveSubscription() async {
     do {
-      _ = try await CKContainer(identifier: ActiveSessionCloudPublisher.containerIdentifier)
+      _ = try await CKContainer(identifier: ActiveSessionCloudError.containerIdentifier)
         .privateCloudDatabase
         .modifySubscriptions(saving: [IPadSyncPush.makeSubscription()], deleting: [])
     } catch {

@@ -71,13 +71,16 @@ final class IPadSyncEngineTests: XCTestCase {
 
   // MARK: - Push helpers
 
-  func testGivenSubscription_WhenBuilt_ThenSilentDatabaseSubscriptionWithFixedID() {
+  func testGivenSubscription_WhenBuilt_ThenVisibleMutableDatabaseSubscriptionWithFixedID() {
     let subscription = IPadSyncPush.makeSubscription()
+    let info = subscription.notificationInfo
 
     XCTAssertEqual(subscription.subscriptionID, "foqos-active-session")
-    XCTAssertEqual(subscription.notificationInfo?.shouldSendContentAvailable, true)
-    XCTAssertNil(subscription.notificationInfo?.alertBody)
-    XCTAssertNil(subscription.notificationInfo?.soundName)
+    XCTAssertEqual(info?.shouldSendMutableContent, true)
+    XCTAssertEqual(info?.shouldSendContentAvailable, false)
+    XCTAssertEqual(info?.title, "Foqos")
+    XCTAssertNotNil(info?.alertBody)
+    XCTAssertNil(info?.soundName)
   }
 
   func testGivenCloudKitPayloadForOurSubscription_WhenChecked_ThenRecognised() {

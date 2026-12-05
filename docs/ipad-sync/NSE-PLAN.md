@@ -1,6 +1,7 @@
 # Plan: production Notification Service Extension for the iPad receiver
 
-Status: plan only (2026-12-05). Build waits for the force-quit result from the NSE spike.
+Status: built on feat/ipad-sync (2026-12-05), not yet tried on devices. Signed iOS tests, Mac tests,
+an iPad simulator build and a signed device build all pass. Device trials reuse the spike matrix.
 Basis: spike/nse-shield (`FoqosNSEShield/`, SPIKE.md) and the receiver core on feat/ipad-sync.
 
 ## What the spike established
@@ -76,3 +77,13 @@ worst repeats an apply. No locking is planned.
 ## Decisions (Dare, 2026-12-05)
 - A quiet (passive) "Foqos: Blocking apps" entry in the iPad's Notification Center is OK.
 - Ask for notification permission outright, not provisionally.
+
+## As built (differences from the plan)
+- `ActiveSessionCloudError` (new file `ActiveSessionCloudDatabase.swift`) holds the error cases, `classify`
+  and the container ID. The publisher keeps `SaveError` as a typealias, so its API is unchanged.
+- The extension target also compiles `FoqosShared/ActiveProfileSyncRecord.swift` (for its `State`).
+- Pushes that change nothing still show an entry (they can't be dropped). The text then reports the shield
+  already in place: "Blocking apps" or "Apps unblocked".
+- While the app is open, `willPresent` also runs a sync so the screen shows what the extension applied.
+  The controller now reads the shield state back from the shared store after every sync.
+- `IPadSyncEngine.liveReceiver()` builds the engine over the iPad's own picks for both the app and the extension.

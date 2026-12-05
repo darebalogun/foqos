@@ -63,7 +63,9 @@ final class FoqosAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificatio
   func userNotificationCenter(
     _ center: UNUserNotificationCenter, willPresent notification: UNNotification
   ) async -> UNNotificationPresentationOptions {
-    notification.request.identifier.hasPrefix(BlockingWarning.identifierPrefix)
+    let userInfo = notification.request.content.userInfo
+    await IPadSyncController.shared.handleForegroundNotification(userInfo: userInfo)
+    return notification.request.identifier.hasPrefix(BlockingWarning.identifierPrefix)
       ? [.banner, .sound] : []
   }
 

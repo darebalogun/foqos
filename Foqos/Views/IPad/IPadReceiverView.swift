@@ -21,6 +21,15 @@ struct IPadReceiverView: View {
           Text("Start and stop sessions by tapping your tag with your iPhone.")
         }
 
+        if controller.notificationAccess == .off {
+          Section {
+            Button("Turn on notifications") { openNotificationSettings() }
+          } footer: {
+            Text(
+              "With notifications off, this iPad only follows your iPhone while Foqos is open.")
+          }
+        }
+
         if !requestAuthorizer.isAuthorized {
           Section {
             Button("Allow Screen Time access") { requestAuthorizer.requestAuthorization() }
@@ -81,6 +90,11 @@ struct IPadReceiverView: View {
     } else {
       Label("Not blocking", systemImage: "lock.open")
     }
+  }
+
+  private func openNotificationSettings() {
+    guard let url = URL(string: UIApplication.openNotificationSettingsURLString) else { return }
+    UIApplication.shared.open(url)
   }
 
   private func profileRow(_ profile: IPadProfileCatalog.Entry) -> some View {

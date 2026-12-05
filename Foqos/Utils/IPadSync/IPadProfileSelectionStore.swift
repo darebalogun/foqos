@@ -7,7 +7,7 @@ struct IPadProfileSelectionStore {
   static let storeKey = "ipadSync.profileSelections"
 
   static var shared: IPadProfileSelectionStore? {
-    ActiveSessionSequence.sharedDefaults.map(IPadProfileSelectionStore.init(defaults:))
+    IPadSyncDefaults.shared.map(IPadProfileSelectionStore.init(defaults:))
   }
 
   let defaults: UserDefaults
