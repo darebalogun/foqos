@@ -3,7 +3,7 @@ import ManagedSettings
 import OSLog
 
 private let log = Logger(
-  subsystem: "dev.ambitionsoftware.foqos",
+  subsystem: "com.darebalogun.foqos",
   category: "SoftUnblockShieldAction"
 )
 

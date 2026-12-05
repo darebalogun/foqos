@@ -10,7 +10,7 @@ enum SoftUnblockGrantStore {
   }
 
   private static let suite = UserDefaults(
-    suiteName: "group.dev.ambitionsoftware.foqos"
+    suiteName: "group.com.darebalogun.foqos"
   )!
 
   private static let activeSessionKey = "softUnblock.activeSession"

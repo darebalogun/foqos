@@ -18,7 +18,7 @@ MAC_DERIVED_DATA ?= $(TMPDIR)foqos-mac-derived-data
 MAC_APP := $(MAC_DERIVED_DATA)/Build/Products/$(MAC_CONFIGURATION)/Foqos for Mac.app
 MAC_INSTALL_PATH ?= /Applications/Foqos for Mac.app
 MAC_LEGACY_INSTALL_PATH := /Applications/Foqos Mac.app
-MAC_BUNDLE_IDENTIFIER := dev.ambitionsoftware.foqos.mac
+MAC_BUNDLE_IDENTIFIER := com.darebalogun.foqos.mac
 BUILD_NUMBER ?= $(shell git rev-list --count HEAD)
 NOTARY_PROFILE ?= foqos-notary
 SPARKLE_KEY_ACCOUNT ?= ambitionsoftware
@@ -67,7 +67,7 @@ mac-reset: mac-install ## Remove the local Foqos filter configuration and system
 	fi
 
 mac-logs: ## Stream structured Mac filter observations and verdicts
-	log stream --style compact --level info --predicate 'subsystem == "dev.ambitionsoftware.foqos.mac.filter"'
+	log stream --style compact --level info --predicate 'subsystem == "com.darebalogun.foqos.mac.filter"'
 
 mac-test: ## Run Mac TCP/TLS filter unit tests
 	xcodebuild -project $(PROJECT) -scheme '$(MAC_TEST_SCHEME)' -configuration Debug -destination '$(MAC_DESTINATION)' CODE_SIGNING_ALLOWED=NO test
