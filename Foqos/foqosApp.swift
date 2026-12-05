@@ -56,7 +56,7 @@ struct foqosApp: App {
 
   var body: some Scene {
     WindowGroup {
-      HomeView()
+      rootView
         .onChange(of: themeManager.selectedColorName) { _, _ in
           updateLiveActivityAppearance()
         }
@@ -89,6 +89,15 @@ struct foqosApp: App {
         .environmentObject(themeManager)
     }
     .modelContainer(container)
+  }
+
+  // The iPad is a receiver: HomeView loads and publishes sessions, so it never shows there.
+  @ViewBuilder private var rootView: some View {
+    if IPadSyncController.isReceiverDevice {
+      IPadReceiverView()
+    } else {
+      HomeView()
+    }
   }
 
   private func handleUniversalLink(_ url: URL) {
