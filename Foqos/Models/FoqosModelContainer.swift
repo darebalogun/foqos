@@ -4,6 +4,11 @@ import SwiftData
 // Keep the existing configuration so the app continues opening the same store.
 enum FoqosModelContainer {
   static func make() throws -> ModelContainer {
-    try ModelContainer(for: BlockedProfileSession.self, BlockedProfiles.self)
+    // `cloudKitDatabase: .none`: once the target has a CloudKit container entitlement, the default
+    // (.automatic) turns on SwiftData CloudKit mirroring, which these models don't support and
+    // which crashes at launch. Everything else matches the default configuration (same store).
+    try ModelContainer(
+      for: BlockedProfileSession.self, BlockedProfiles.self,
+      configurations: ModelConfiguration(cloudKitDatabase: .none))
   }
 }
