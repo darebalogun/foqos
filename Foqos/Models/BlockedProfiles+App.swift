@@ -337,10 +337,12 @@ extension BlockedProfiles {
   static func updateSnapshot(for profile: BlockedProfiles) {
     let snapshot = getSnapshot(for: profile)
     SharedData.setSnapshot(snapshot, for: profile.id.uuidString)
+    IPadProfileCatalogPublisher.publishCurrent()
   }
 
   static func deleteSnapshot(for profile: BlockedProfiles) {
     SharedData.removeSnapshot(for: profile.id.uuidString)
+    IPadProfileCatalogPublisher.publishCurrent()
   }
 
   static func reorderProfiles(

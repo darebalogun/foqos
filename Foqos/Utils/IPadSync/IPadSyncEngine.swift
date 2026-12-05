@@ -23,6 +23,7 @@ actor IPadSyncEngine {
     case kvsChange
     case push
     case notificationExtension
+    case selectionChanged
   }
 
   enum Result: Equatable {
@@ -41,12 +42,13 @@ actor IPadSyncEngine {
     self.receiver = receiver
   }
 
-  func sync(_ trigger: Trigger) async -> Result {
+  /// `force` re-applies even an already-applied update, for example after new app picks.
+  func sync(_ trigger: Trigger, force: Bool = false) async -> Result {
     let result: Result
     do {
       if let record = try await reader.fetchActiveSession() {
         if let value = try? ActiveSessionCloudRecord(record: record) {
-          result = .applied(receiver.receive(value))
+          result = .applied(receiver.receive(value, force: force))
         } else {
           result = .applied(receiver.receiveUndecodable())
         }

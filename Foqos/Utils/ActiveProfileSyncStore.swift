@@ -1,5 +1,6 @@
 import Foundation
 import OSLog
+import UIKit
 
 enum ActiveProfileSyncStore {
   private static let log = Logger(
@@ -9,6 +10,11 @@ enum ActiveProfileSyncStore {
     session: SharedData.SessionSnapshot?,
     profile: SharedData.ProfileSnapshot?
   ) {
+    guard shouldPublish(isReceiverDevice: UIDevice.current.userInterfaceIdiom == .pad) else {
+      log.info("Skipping profile sync publish on iPad")
+      return
+    }
+
     let record: ActiveProfileSyncRecord
 
     if let session, session.endTime == nil,
@@ -50,6 +56,11 @@ enum ActiveProfileSyncStore {
     } catch {
       log.error("Could not encode the profile sync record")
     }
+  }
+
+  /// The iPad is receiver-only: it must never overwrite the iPhone's record.
+  static func shouldPublish(isReceiverDevice: Bool) -> Bool {
+    !isReceiverDevice
   }
 
   static func state(
