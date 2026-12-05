@@ -58,8 +58,8 @@ it under the same ID replaces the old silent subscription. `didReceiveRemoteNoti
 harmless fallback. Launch, foreground and KVS triggers are unchanged.
 
 Notification permission: visible pushes need notification authorization on the iPad.
-The receiver screen requests it (try `.provisional` first, so nothing prompts). It shows a warning row
-when notifications are off, because then only launch and foreground sync run.
+The receiver screen asks for it outright (`.alert`), which is what Dare chose and what the spike proved.
+It shows a warning row when notifications are off, because then only launch and foreground sync run.
 
 ## Concurrency
 The app and the NSE are separate processes that share the receiver state in app-group defaults.
@@ -73,8 +73,6 @@ worst repeats an apply. No locking is planned.
 - Signed `make test` plus an iPad simulator build of the NSE target. Device trials reuse the spike matrix
   (foreground, background, force-quit, locked).
 
-## Open questions for Dare
-- Is a quiet (passive) "Foqos: Blocking apps" entry in the iPad's Notification Center acceptable? It's
-  the price of the reliable path.
-- Is provisional (quiet) notification permission enough, or should the app ask outright? Needs a
-  device check that the NSE runs for provisional delivery.
+## Decisions (Dare, 2026-12-05)
+- A quiet (passive) "Foqos: Blocking apps" entry in the iPad's Notification Center is OK.
+- Ask for notification permission outright, not provisionally.
