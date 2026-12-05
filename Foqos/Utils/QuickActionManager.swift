@@ -49,7 +49,15 @@ final class FoqosAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificatio
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
   ) -> Bool {
     UNUserNotificationCenter.current().delegate = self
+    IPadSyncController.shared.start(application: application)
     return true
+  }
+
+  func application(
+    _ application: UIApplication,
+    didReceiveRemoteNotification userInfo: [AnyHashable: Any]
+  ) async -> UIBackgroundFetchResult {
+    await IPadSyncController.shared.handlePush(userInfo: userInfo)
   }
 
   func userNotificationCenter(
