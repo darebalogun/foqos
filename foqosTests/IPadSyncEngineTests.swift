@@ -69,6 +69,22 @@ final class IPadSyncEngineTests: XCTestCase {
     XCTAssertEqual(applier.liftCount, 1)
   }
 
+  func testGivenUnknownStateNamingAProfile_WhenSyncingWithDefaultPolicy_ThenShieldsIt() async {
+    let bad = CKRecord(
+      recordType: ActiveSessionCloudRecord.recordType, recordID: ActiveSessionCloudRecord.recordID)
+    bad["state"] = "somethingNew"
+    bad["profileId"] = work.uuidString
+    bad["updatedAt"] = t0
+    let applier = RecordingApplier()
+    let receiver = IPadSyncReceiver(applier: applier, store: MemoryStore(), now: { self.t0 })
+    let engine = IPadSyncEngine(reader: FakeReader(result: .success(bad)), receiver: receiver)
+
+    let result = await engine.sync(.push)
+
+    XCTAssertEqual(result, .applied(.shielded(work)))
+    XCTAssertEqual(applier.shielded, [work])
+  }
+
   // MARK: - Push helpers
 
   func testGivenSubscription_WhenBuilt_ThenVisibleMutableDatabaseSubscriptionWithFixedID() {

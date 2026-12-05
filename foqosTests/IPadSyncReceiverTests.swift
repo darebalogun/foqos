@@ -120,6 +120,37 @@ final class IPadSyncReceiverTests: XCTestCase {
     XCTAssertEqual(applier.calls, [])
   }
 
+  func testGivenDefaultPolicy_WhenUndecodableUpdateArrives_ThenFailsClosed() {
+    let sut = IPadSyncReceiver(applier: applier, store: store, now: { self.t0 })
+    sut.receive(record(.active, profile: work, seq: 1))
+    applier.calls = []
+
+    XCTAssertEqual(sut.receiveUndecodable(), .shielded(work))
+    XCTAssertEqual(applier.calls, [.shield(work)])
+  }
+
+  func testGivenFailClosedPolicyAndReadableProfile_WhenUndecodableArrives_ThenShieldsThatProfile() {
+    let sut = receiver(.shieldLastProfile)
+
+    XCTAssertEqual(sut.receiveUndecodable(profileIdHint: work), .shielded(work))
+    XCTAssertEqual(applier.calls, [.shield(work)])
+    XCTAssertEqual(store.state?.shieldedProfileId, work)
+  }
+
+  func testGivenFailClosedPolicyAndHintWithoutPicks_WhenUndecodableArrives_ThenFallsBackToLast() {
+    applier = FakeShieldApplier(configuredProfiles: [work])
+    let sut = receiver(.shieldLastProfile)
+    sut.receive(record(.active, profile: work, seq: 1))
+    applier.calls = []
+
+    XCTAssertEqual(sut.receiveUndecodable(profileIdHint: study), .shielded(work))
+  }
+
+  func testGivenOtherPolicies_WhenUndecodableArrivesWithHint_ThenHintIsIgnored() {
+    XCTAssertEqual(receiver(.keepCurrent).receiveUndecodable(profileIdHint: work), .unchanged)
+    XCTAssertEqual(applier.calls, [])
+  }
+
   func testGivenUserDefaultsStore_WhenSavedAndLoaded_ThenStateRoundTrips() {
     let suite = "IPadSyncReceiverTests"
     UserDefaults().removePersistentDomain(forName: suite)

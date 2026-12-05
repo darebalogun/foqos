@@ -18,7 +18,7 @@ struct IPadSyncReceiverState: Codable, Equatable {
 }
 
 /// What to do with an update the iPad can't understand (for example a state added by a newer
-/// iPhone build). Configurable until fail closed vs fail open is decided.
+/// iPhone build). Dare chose fail closed (2026-12-05), so `shieldLastProfile` is the default.
 enum IPadUnknownStatePolicy: String, Codable {
   /// Leave the shield as it is.
   case keepCurrent
@@ -49,7 +49,7 @@ final class IPadSyncReceiver {
   init(
     applier: IPadShieldApplying,
     store: IPadSyncReceiverStore,
-    unknownStatePolicy: IPadUnknownStatePolicy = .keepCurrent,
+    unknownStatePolicy: IPadUnknownStatePolicy = .shieldLastProfile,
     now: @escaping () -> Date = Date.init
   ) {
     self.applier = applier
@@ -83,9 +83,10 @@ final class IPadSyncReceiver {
   }
 
   /// For a fetched record that failed to decode. Ordering can't be checked, so the configured
-  /// policy decides; the last applied marker is kept.
+  /// policy decides; the last applied marker is kept. `profileIdHint` is the record's profile when
+  /// it could still be read: failing closed shields that profile first, then the last one shielded.
   @discardableResult
-  func receiveUndecodable() -> Outcome {
+  func receiveUndecodable(profileIdHint: UUID? = nil) -> Outcome {
     let last = store.load()
     switch unknownStatePolicy {
     case .keepCurrent:
@@ -97,10 +98,16 @@ final class IPadSyncReceiver {
       }
       return .lifted
     case .shieldLastProfile:
-      guard let profileId = last?.shieldedProfileId, applier.shield(profileId: profileId) else {
-        return .unchanged
+      for profileId in [profileIdHint, last?.shieldedProfileId].compactMap({ $0 })
+      where applier.shield(profileId: profileId) {
+        store.save(
+          IPadSyncReceiverState(
+            lastApplied: last?.lastApplied
+              ?? IPadSyncMarker(sequence: nil, updatedAt: .distantPast),
+            shieldedProfileId: profileId))
+        return .shielded(profileId)
       }
-      return .shielded(profileId)
+      return .unchanged
     }
   }
 }

@@ -77,7 +77,7 @@ Non-goal (v1): iPad starting/stopping sessions. The iPad is a **receiver only**.
 5. **Receiver logic** + state mapping + re-evaluation hooks.
 6. **Background path** chosen in milestone 1.
 7. **Hardening:** iPad Screen Time → Content & Privacy → don't allow deleting apps (deleting Foqos lifts shields);
-   behavior when iCloud signed out (fail closed vs open — decide and document).
+   behavior when iCloud signed out: **fail closed** (decided 2026-12-05, see below).
 
 ## Acceptance criteria
 - Tag tap on iPhone → iPad shields selected apps within target latency (set after spike; aim ≤ 60s
@@ -92,7 +92,16 @@ Non-goal (v1): iPad starting/stopping sessions. The iPad is a **receiver only**.
 - iPad sim: `xcodebuild -project foqos.xcodeproj -scheme foqos -destination 'platform=iOS Simulator,name=iPad Pro 13-inch (M4)' build`
   (FamilyControls/NFC/KVS need real devices for meaningful tests.)
 
+## Decisions (Dare, 2026-12-05)
+- **Fail closed.** When the iPad can't learn the iPhone's state, it keeps blocking:
+  - Fetch fails (offline, iCloud signed out, CloudKit error): the shield is left exactly as it is.
+  - No record or no zone yet: nothing changes.
+  - Record it can't understand (for example a state from a newer iPhone build): the default
+    `IPadUnknownStatePolicy.shieldLastProfile` shields the profile named on the record if it can still be
+    read and has picks on this iPad, otherwise re-applies the last shielded profile, otherwise changes nothing.
+  - Only a readable `inactive` record from the iPhone lifts the shield.
+- **Personal fork only**, no upstream PR to awaseem/foqos. Record changes stay additive anyway, because the
+  Mac sync reads the same KVS record (invariant 1).
+
 ## Open questions for Dare
-- Fail closed (keep iPad locked) or open when sync is unreachable?
-- Upstreamable PR vs personal fork only? (Affects how additive the record changes must be.)
 - Which iPad model / iPadOS version?

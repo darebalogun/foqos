@@ -50,7 +50,8 @@ actor IPadSyncEngine {
         if let value = try? ActiveSessionCloudRecord(record: record) {
           result = .applied(receiver.receive(value, force: force))
         } else {
-          result = .applied(receiver.receiveUndecodable())
+          let hint = (record["profileId"] as? String).flatMap(UUID.init(uuidString:))
+          result = .applied(receiver.receiveUndecodable(profileIdHint: hint))
         }
       } else {
         result = .noRecord
@@ -80,7 +81,7 @@ extension IPadSyncEngine {
 
   static func live(
     selection: @escaping (UUID) -> FamilyActivitySelection?,
-    unknownStatePolicy: IPadUnknownStatePolicy = .keepCurrent
+    unknownStatePolicy: IPadUnknownStatePolicy = .shieldLastProfile
   ) -> IPadSyncEngine? {
     guard let defaults = IPadSyncDefaults.shared else { return nil }
     let receiver = IPadSyncReceiver(
