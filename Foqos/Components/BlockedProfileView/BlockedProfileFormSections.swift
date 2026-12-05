@@ -133,6 +133,15 @@ struct BlockedProfileAppsFields: View {
       disabled: disabled
     )
 
+    if let hint = PickerWebsiteHint.text(
+      pickedWebsiteCount: draft.selectedActivity.webDomainTokens.count,
+      macSync: draft.enableMacSync)
+    {
+      Text(hint)
+        .font(.caption)
+        .foregroundStyle(.secondary)
+    }
+
     ProfileFieldDivider(isVisible: showsSeparators)
 
     CustomToggle(
@@ -189,6 +198,8 @@ struct BlockedProfileDomainsFields: View {
       allowMode: draft.enableAllowModeDomain,
       disabled: disabled
     )
+
+    CommonSitesQuickAdd(domains: $draft.domains, isDisabled: disabled)
 
     ProfileFieldDivider(isVisible: showsSeparators)
 

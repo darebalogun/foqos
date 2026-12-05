@@ -116,8 +116,14 @@ Non-goal (v1): iPad starting/stopping sessions. The iPad is a **receiver only**.
     happens alongside the iPad's app picks, in both the app and the notification extension. A profile with
     websites but no app picks still blocks the websites.
   - Before a TestFlight or App Store build, deploy the new CloudKit fields to the Production schema.
-  - Editing a profile's websites during a session reaches the iPad at the next session change, not
-    immediately.
+  - The profile editor is locked while a session runs (`isBlocking`), so websites can't change mid-session.
+- **Websites picked in Apple's picker can't reach the Mac** (checked on Dare's real picks, 2026-12-05). They
+  arrive as encrypted tokens with no readable names. Only typed Blocked Domains sync to the Mac:
+  - When Mac sync is on, a hint under the picker says so.
+  - One-tap common sites next to Blocked Domains add typed domains, which block on all three devices.
+  - `FilterRules.normalize` (Mac filter, Mac record, iPad record) lowercases, keeps the host of a pasted URL,
+    and drops a leading `www.`, so www.youtube.com also covers youtube.com. The iPhone's own web filter
+    still uses the domains exactly as typed.
 
 ## Open questions for Dare
 - Which iPad model / iPadOS version?
