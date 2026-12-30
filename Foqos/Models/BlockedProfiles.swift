@@ -51,6 +51,7 @@ class BlockedProfiles {
   var disableBackgroundStops: Bool = false
 
   var enableEmergencyUnblock: Bool = true
+  var isSchedulePaused: Bool = false
   var enableHardMode: Bool = false
   var hardModeDurationInMinutes: Int = 30
 

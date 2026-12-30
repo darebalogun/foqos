@@ -888,9 +888,9 @@ class StrategyManager: ObservableObject {
 
       do {
         if let profile = try BlockedProfiles.findProfile(byID: profileId, in: context) {
-          if profile.schedule == nil {
+          if profile.schedule == nil || profile.isSchedulePaused {
             print(
-              "Profile '\(profile.name)' has no schedule but has device activity registered. Removing ghost schedule..."
+              "Profile '\(profile.name)' has no schedule to run but has device activity registered. Removing ghost schedule..."
             )
             DeviceActivityCenterUtil.removeScheduleTimerActivities(for: profile)
           } else {

@@ -13,8 +13,8 @@ class DeviceActivityCenterUtil {
     let deviceActivityName = scheduleTimerActivity.getDeviceActivityName(
       from: profile.id.uuidString)
 
-    // If the schedule is not active, remove any existing schedule
-    if !schedule.isActive {
+    // If the schedule is not active or is paused, remove any existing schedule
+    if !profile.hasRunnableSchedule {
       stopActivities(for: [deviceActivityName], with: center)
       return
     }

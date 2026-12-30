@@ -22,6 +22,7 @@ final class BlockedProfileDraft: ObservableObject {
   @Published var enableMacSync: Bool
   @Published var enableIPadSync: Bool
   @Published var disableBackgroundStops: Bool
+  @Published var isSchedulePaused: Bool
   @Published var enableHardMode: Bool
   @Published var hardModeDurationInMinutes: Int
   @Published var enableEmergencyUnblock: Bool
@@ -67,6 +68,7 @@ final class BlockedProfileDraft: ObservableObject {
     enableReminder = profile?.reminderTimeInSeconds != nil
     disableBackgroundStops = profile?.disableBackgroundStops ?? false
     enableEmergencyUnblock = profile?.enableEmergencyUnblock ?? true
+    isSchedulePaused = profile?.isSchedulePaused ?? false
     enableHardMode = profile?.enableHardMode ?? false
     hardModeDurationInMinutes = profile?.hardModeDurationInMinutes ?? 30
     reminderTimeInMinutes = Int(profile?.reminderTimeInSeconds ?? 900) / 60
@@ -170,7 +172,8 @@ final class BlockedProfileDraft: ObservableObject {
         disableBackgroundStops: disableBackgroundStops,
         enableEmergencyUnblock: enableEmergencyUnblock,
         enableHardMode: selectedStrategyAllowsHardMode && enableHardMode,
-        hardModeDurationInMinutes: hardModeDurationInMinutes
+        hardModeDurationInMinutes: hardModeDurationInMinutes,
+        isSchedulePaused: isSchedulePaused
       )
 
       DeviceActivityCenterUtil.scheduleTimerActivity(for: updatedProfile)

@@ -300,7 +300,13 @@ private struct ProfileSummaryStatusLine: View {
 
   var body: some View {
     if let schedule = profile.schedule, schedule.isActive {
-      ProfileSummaryNextScheduleLine(schedule: schedule)
+      if profile.isSchedulePaused {
+        Label("Schedule paused", systemImage: "pause.circle")
+          .font(.caption2)
+          .foregroundStyle(.secondary)
+      } else {
+        ProfileSummaryNextScheduleLine(schedule: schedule)
+      }
     } else if mode == .scheduleOrIndicators {
       ProfileSummaryCompactIndicators(
         enableLiveActivity: profile.enableLiveActivity,

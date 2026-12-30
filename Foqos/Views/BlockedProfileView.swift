@@ -149,7 +149,8 @@ struct BlockedProfileView: View {
           BlockedProfileScheduleSection(
             draft: draft,
             showingSchedulePicker: $showingSchedulePicker,
-            disabled: isBlocking
+            disabled: isBlocking,
+            showsPauseToggle: isEditing
           )
 
           BlockedProfileBreaksSection(draft: draft, disabled: isBlocking)

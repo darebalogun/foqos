@@ -10,8 +10,12 @@ extension BlockedProfiles {
     return DeviceActivityCenterUtil.getActiveScheduleTimerActivity(for: self)
   }
 
+  var hasRunnableSchedule: Bool {
+    return !isSchedulePaused && schedule?.isActive == true
+  }
+
   var scheduleIsOutOfSync: Bool {
-    return self.schedule?.isActive == true
+    return hasRunnableSchedule
       && DeviceActivityCenterUtil.getActiveScheduleTimerActivity(for: self) == nil
   }
 
@@ -126,9 +130,17 @@ extension BlockedProfiles {
     disableBackgroundStops: Bool? = nil,
     enableEmergencyUnblock: Bool? = nil,
     enableHardMode: Bool? = nil,
-    hardModeDurationInMinutes: Int? = nil
+    hardModeDurationInMinutes: Int? = nil,
+    isSchedulePaused: Bool? = nil
   ) throws -> BlockedProfiles {
     try ProfileLockUtil.requireAuthorization(for: profile, authorization: authorization)
+    // A schedule can start a session in the extension while the editor is open. Pausing removes
+    // the monitor that would end it.
+    if isSchedulePaused == true, !profile.isSchedulePaused,
+      SharedData.getActiveSharedSession()?.blockedProfileId == profile.id
+    {
+      throw SchedulePauseError.sessionActive(profileName: profile.name)
+    }
     if let newName = name {
       profile.name = newName
     }
@@ -249,6 +261,10 @@ extension BlockedProfiles {
       profile.hardModeDurationInMinutes = hardModeDurationInMinutes
     }
 
+    if let isSchedulePaused {
+      profile.isSchedulePaused = isSchedulePaused
+    }
+
     if let physicalUnblockItems {
       profile.physicalUnblockItems = PhysicalUnblockItem.normalizedItems(physicalUnblockItems)
     }
@@ -329,7 +345,8 @@ extension BlockedProfiles {
       physicalUnblockItems: profile.physicalUnblockItems,
       schedule: profile.schedule,
       disableBackgroundStops: profile.disableBackgroundStops,
-      enableEmergencyUnblock: profile.enableEmergencyUnblock
+      enableEmergencyUnblock: profile.enableEmergencyUnblock,
+      isSchedulePaused: profile.isSchedulePaused
     )
   }
 
@@ -478,6 +495,7 @@ extension BlockedProfiles {
     )
 
     cloned.editLockCredential = source.editLockCredential
+    cloned.isSchedulePaused = source.isSchedulePaused
     context.insert(cloned)
     try context.save()
     return cloned

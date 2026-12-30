@@ -119,6 +119,7 @@ class ModelRegressionTestCase: XCTestCase {
       snapshot.disableBackgroundStops, profile.disableBackgroundStops, file: file, line: line)
     XCTAssertEqual(
       snapshot.enableEmergencyUnblock, profile.enableEmergencyUnblock, file: file, line: line)
+    XCTAssertEqual(snapshot.isSchedulePaused, profile.isSchedulePaused, file: file, line: line)
     XCTAssertNil(snapshot.physicalUnblockNFCTagId, file: file, line: line)
     XCTAssertNil(snapshot.physicalUnblockQRCodeId, file: file, line: line)
   }

@@ -14,7 +14,7 @@ struct ProfileRow: View {
       profile: profile,
       isActive: isActive,
       metadata: .appsAndDomains,
-      showsStatusLine: false,
+      showsStatusLine: profile.schedule?.isActive == true && profile.isSchedulePaused,
       layout: .compact,
       statusMode: .scheduleOrIndicators
     )

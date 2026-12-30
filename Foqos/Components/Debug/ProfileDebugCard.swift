@@ -35,6 +35,7 @@ struct ProfileDebugCard: View {
           value: "\(profile.enableAdultContentBlocking)"
         )
         DebugRow(label: "Enable Mac Sync", value: "\(profile.enableMacSync)")
+        DebugRow(label: "Schedule Paused", value: "\(profile.isSchedulePaused)")
         DebugRow(label: "Enable iPad Sync", value: "\(profile.enableIPadSync)")
         DebugRow(
           label: "Disable Background Stops",

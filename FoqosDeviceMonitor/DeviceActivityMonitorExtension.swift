@@ -27,6 +27,7 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
   override func intervalWillStartWarning(for activity: DeviceActivityName) {
     super.intervalWillStartWarning(for: activity)
     guard let profile = SharedData.snapshot(for: activity.rawValue),
+      profile.isSchedulePaused != true,
       profile.enableBlockingWarnings == true,
       let start = profile.schedule?.startForWarning(
         at: Date(), profileCreatedAt: profile.createdAt),

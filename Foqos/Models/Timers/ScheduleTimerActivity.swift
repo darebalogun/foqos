@@ -43,6 +43,11 @@ class ScheduleTimerActivity: TimerActivity {
       return
     }
 
+    if profile.isSchedulePaused == true {
+      log.info("Start schedule timer activity for \(profileId), schedule is paused")
+      return
+    }
+
     if !schedule.isTodayScheduled() {
       log.info(
         "Start schedule timer activity for \(profileId), schedule is not scheduled for today")

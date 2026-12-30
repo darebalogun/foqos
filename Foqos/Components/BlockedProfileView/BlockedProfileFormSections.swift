@@ -319,6 +319,7 @@ struct BlockedProfileScheduleSection: View {
   @ObservedObject var draft: BlockedProfileDraft
   @Binding var showingSchedulePicker: Bool
   var disabled: Bool
+  var showsPauseToggle: Bool = false
 
   var body: some View {
     Section("Schedule") {
@@ -327,6 +328,16 @@ struct BlockedProfileScheduleSection: View {
         showingSchedulePicker: $showingSchedulePicker,
         disabled: disabled
       )
+
+      if showsPauseToggle && draft.schedule.isActive {
+        CustomToggle(
+          title: "Pause Schedule",
+          description:
+            "Keep your schedule but stop it from starting sessions until you turn this off. You can still start this profile yourself.",
+          isOn: $draft.isSchedulePaused,
+          isDisabled: disabled
+        )
+      }
     }
   }
 }
